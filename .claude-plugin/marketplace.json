@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "vane",
-      "source": "./",
+      "source": "./classic",
       "description": "Side pane with Overview, Agents, Context, Setup and Spend tabs, a status line, a restyled chat and terminal Mermaid diagrams."
     }
   ]

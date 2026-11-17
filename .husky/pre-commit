@@ -1,2 +1,1 @@
-npx lint-staged
-npm run typecheck
+cd classic && npx lint-staged && npm run typecheck
