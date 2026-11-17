@@ -11,11 +11,6 @@ export function relativePath(path: string, cwd: string): string {
   return root !== "" && path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
 }
 
-export function tildePath(path: string, home: string | undefined): string {
-  const root = trimmedRoot(home ?? "");
-  return root !== "" && isInside(path, root) ? `~${path.slice(root.length)}` : path;
-}
-
 function trimmedRoot(path: string): string {
   return path.replace(/\/+$/, "");
 }

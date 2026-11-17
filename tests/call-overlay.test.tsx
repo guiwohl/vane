@@ -44,7 +44,7 @@ describe("call detail overlay", () => {
     expect(rowWith(await screenOf(pane, WIDE), "Gauges")).toBeDefined();
   });
 
-  test("O3 in a group the failed call is the one that opens", async ($, on) => {
+  test("O3 in a group the failed call is marked in the list of calls", async ($, on) => {
     const world = worldOf(on);
     const failed = await runTool($, world, { tool: "Bash", command: FAILING_COMMAND });
     const fine = await runTool($, world, { tool: "Bash", command: "echo fine" });
@@ -56,7 +56,9 @@ describe("call detail overlay", () => {
     ]);
     await pane.redraw();
 
-    expect(rowWith(await screenOf(pane, WIDE), "Bash")).toContain("failed");
+    const rows = await screenOf(pane, WIDE);
+    expect(rowWith(rows, "✗")).toContain(`Bash ${FAILING_COMMAND}`);
+    expect(rowWith(rows, "✓")).toContain("echo fine");
   });
 });
 

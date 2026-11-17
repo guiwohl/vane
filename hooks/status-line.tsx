@@ -3,15 +3,12 @@ import type { On } from "claude-code";
 
 import type { PromptInfo, UsageSnap } from "../types";
 import { shortModel } from "./format";
-import { tildePath } from "./paths";
-import { clipStart } from "./text-width";
 
 const DROPPED_HINTS = new Set(["(shift+tab to cycle)", "← for agents"]);
 const ACCENT = "claude";
 const MUTED = "inactive";
 const NO_EFFORT = "—";
 const JOIN = " · ";
-const PATH_ROOM = 36;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -31,10 +28,9 @@ const promptInfoAtom = atom(
 
 export function renderStatusLine(on: On): void {
   on("ui.render", { component: "PromptHint" }, async ($, e) => {
-    const [usage, info, home, nowMs] = await Promise.all([
+    const [usage, info, nowMs] = await Promise.all([
       read($, usageAtom),
       read($, promptInfoAtom),
-      $.env.get("HOME"),
       $.clock.now(),
     ]);
     const { Box, Text } = $.ui.resolve(e);
@@ -42,7 +38,7 @@ export function renderStatusLine(on: On): void {
 
     return (
       <Box>
-        {statusPieces(usage, info, home, nowMs).map((piece, index) => (
+        {statusPieces(usage, info, nowMs).map((piece, index) => (
           <Text key={String(index)} bold color={piece.color} wrap="truncate-end">
             {piece.text}
           </Text>
@@ -57,18 +53,8 @@ export function renderStatusLine(on: On): void {
   });
 }
 
-function statusPieces(
-  usage: UsageSnap,
-  info: PromptInfo,
-  home: string | undefined,
-  nowMs: number,
-): Piece[] {
-  return [
-    contextPieces(usage),
-    modelPieces(info),
-    limitPieces(usage, nowMs),
-    pathPieces(info, home),
-  ]
+function statusPieces(usage: UsageSnap, info: PromptInfo, nowMs: number): Piece[] {
+  return [contextPieces(usage), modelPieces(info), limitPieces(usage, nowMs)]
     .filter((pieces) => pieces.length > 0)
     .flatMap((pieces) => [PAD, ...pieces, PAD]);
 }
@@ -134,13 +120,6 @@ export function resetIn(resetsAt: string | undefined, nowMs: number): string | n
   }
 
   return `${Math.max(1, Math.floor(left / MINUTE_MS))}m`;
-}
-
-function pathPieces(info: PromptInfo, home: string | undefined): Piece[] {
-  const path = tildePath(info.cwd, home);
-  if (path === "") return [];
-
-  return [{ text: clipStart(path, PATH_ROOM), color: ACCENT }];
 }
 
 function keptHint(hint: string): string {

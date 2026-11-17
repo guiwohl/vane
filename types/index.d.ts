@@ -100,6 +100,7 @@ declare module "claude-code" {
       agentEdits: AgentEdit[];
       calls: CallRecord[];
       openCall: string | null;
+      openGroup: string[] | null;
       running: StartedCall[];
       background: BackgroundWork[];
       toolMs: StateFamily<number>;

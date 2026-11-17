@@ -2,14 +2,11 @@ import { describe, expect, mock, test } from "claude-code/testing";
 import type { On } from "claude-code";
 import type { Engine } from "claude-code/testing";
 
-import { displayWidth } from "../hooks/text-width";
-
 type Piece = { text: string; color: string | undefined; bold: boolean | undefined };
 type Limit = { kind: string; percentUsed: number; resetsInMs?: number };
 type WorldOptions = {
   tokens?: number;
   window?: number;
-  cwd?: string;
   model?: string;
   limits?: Limit[];
 };
@@ -25,7 +22,6 @@ const ENGINE_HINT = "(shift+tab to cycle) · ← for agents";
 const ACCENT = "claude";
 const MUTED = "inactive";
 const PAD = { text: "  ", color: undefined, bold: true };
-const PATH_CELLS = 36;
 const SESSION_START = { cwd: PROJECT, surface: "terminal", isInteractive: true } as const;
 
 describe("the status line", () => {
@@ -58,9 +54,6 @@ describe("the status line", () => {
       PAD,
       accent("2%"),
       muted(" ↻ 3h05m"),
-      PAD,
-      PAD,
-      accent("~/W/Projects/releezy"),
       PAD,
     ]);
   });
@@ -100,41 +93,10 @@ describe("the status line", () => {
     expect(await resetPiece(45 * MINUTE_MS)).toContainEqual(muted(" ↻ 45m"));
   });
 
-  test("SL6 a long directory is cut to an ellipsis and its last 35 characters", async ($, on) => {
-    const tail = "a/very/long/path/that/never/fits/in/the/status/line";
-    await worldOf($, on, { cwd: `${HOME}/${tail}` });
-
-    const shown = `~/${tail}`;
-
-    expect(await piecesOf($)).toContainEqual(accent(`…${shown.slice(-35)}`));
-  });
-
-  test("SL9 a directory of wide characters is cut by display cells, not by string length", async ($, on) => {
-    await worldOf($, on, { cwd: `${HOME}/${"日".repeat(30)}` });
-
-    const shown = pathPiece(await piecesOf($));
-
-    expect(displayWidth(shown)).toBeLessThanOrEqual(PATH_CELLS);
-    expect(shown.startsWith("…日")).toBe(true);
-  });
-
-  test("SL10 a directory of combining accents is not cut while it fits in the cells", async ($, on) => {
-    const decomposed = "e\u0301".repeat(30);
-    await worldOf($, on, { cwd: `${HOME}/${decomposed}` });
-
-    expect(pathPiece(await piecesOf($))).toBe(`~/${decomposed}`);
-  });
-
   test("SL11 a dated model name drops the prefix and the date", async ($, on) => {
     await worldOf($, on, { model: "claude-haiku-4-5-20251001" });
 
     expect(await piecesOf($)).toContainEqual(accent("Haiku 4.5 "));
-  });
-
-  test("SL12 a directory that merely starts like home keeps its full path", async ($, on) => {
-    await worldOf($, on, { cwd: "/Users/devops/app" });
-
-    expect(await piecesOf($)).toContainEqual(accent("/Users/devops/app"));
   });
 
   test("SL13 switching the model updates the model shown", async ($, on) => {
@@ -185,7 +147,7 @@ describe("the status line", () => {
     expect(text).not.toContain("10.0k");
   });
 
-  test("SL7 unknown tokens drop the token part and keep the model and directory", async ($, on) => {
+  test("SL7 unknown tokens drop the token part and keep the model and limits", async ($, on) => {
     await worldOf($, on, {});
 
     expect(await piecesOf($)).toEqual([
@@ -195,9 +157,6 @@ describe("the status line", () => {
       PAD,
       PAD,
       muted("usage —"),
-      PAD,
-      PAD,
-      accent("~/W/Projects/releezy"),
       PAD,
     ]);
   });
@@ -215,7 +174,6 @@ describe("the status line", () => {
 async function worldOf($: Engine, on: On, options: WorldOptions = {}): Promise<void> {
   mock.clock(on, { now: NOW });
   mock.env(on, { HOME });
-  const cwd = options.cwd ?? PROJECT;
   const context =
     options.tokens === undefined || options.window === undefined
       ? {}
@@ -223,7 +181,7 @@ async function worldOf($: Engine, on: On, options: WorldOptions = {}): Promise<v
   const rateLimits = rateLimitsOf(options.limits ?? []);
 
   on("session.model", () => ({ value: options.model ?? MODEL }));
-  on("session.cwd", () => ({ value: cwd }));
+  on("session.cwd", () => ({ value: PROJECT }));
   on("session.usage", () => ({ value: { startedAt: 0, context, rateLimits } }) as never);
   on("session.measure", (_$, e) => ({ changed: e.changed }));
   on("session.start", (_$, e) => ({ cwd: e.cwd }));
@@ -263,10 +221,6 @@ async function measureUsage(
 
 async function effortStop($: Engine, level: string): Promise<void> {
   await $.classic.Stop({ stop_hook_active: false, effort: { level } });
-}
-
-function pathPiece(pieces: Piece[]): string {
-  return pieces.filter((piece) => piece.color === ACCENT).at(-1)?.text ?? "";
 }
 
 function modelSwitch(

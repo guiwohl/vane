@@ -11,6 +11,7 @@ import type { CallRecord, PromptInfo } from "../types";
 import { UNMEASURED_MS } from "./activity-track";
 import { footerRow, layoutOf, toolGroupRow, userBlock } from "./chat-draw";
 import type { ToolGroupView } from "./chat-draw";
+import { recordsOf } from "./call-lookup";
 import {
   bashChangesOf,
   bashNotes,
@@ -42,6 +43,7 @@ const toolMsAtom = atom({ plugin: "vane", key: "toolMs" } as const, UNMEASURED_M
 const turnStatsAtom = atom({ plugin: "vane", key: "turnStats" } as const, null);
 const callsAtom = atom({ plugin: "vane", key: "calls" } as const, [] as CallRecord[]);
 const openCallAtom = atom({ plugin: "vane", key: "openCall" } as const, null as string | null);
+const openGroupAtom = atom({ plugin: "vane", key: "openGroup" } as const, null as string[] | null);
 
 type RenderEvent = { surface: string; viewport?: { columns: number } };
 
@@ -61,21 +63,14 @@ async function currentFills($: EngineInterface): Promise<Fills> {
   return fillsFor(await read($, themeAtom));
 }
 
-async function callToOpen(
-  $: EngineInterface,
-  ids: (string | undefined)[],
-): Promise<string | undefined> {
-  const known = ids.filter((id): id is string => id !== undefined && id !== "");
-  const failed = new Set(
-    (await read($, callsAtom)).filter((call) => call.isErrored).map((call) => call.id),
-  );
-  return known.find((id) => failed.has(id)) ?? known.at(-1);
-}
-
 async function openCallDetail($: EngineInterface, ids: (string | undefined)[]): Promise<void> {
-  const callId = await callToOpen($, ids);
-  if (callId === undefined) return;
-  await update($, openCallAtom, () => callId);
+  const known = ids.filter((id): id is string => id !== undefined && id !== "");
+  const records = recordsOf(await read($, callsAtom), await $.session.messages(), known);
+  const [only] = records;
+  if (only === undefined) return;
+  const isGroup = records.length > 1;
+  await update($, openCallAtom, () => (isGroup ? null : only.id));
+  await update($, openGroupAtom, () => (isGroup ? records.map((call) => call.id) : null));
   await $.ui.open({ id: PANE, title: "Session", closeOnEscape: true });
 }
 

@@ -54,6 +54,11 @@ function worldOf(on: On): unknown[] {
   on("session.usage", () => ({
     value: { startedAt: 0, context: { window: 200_000 }, rateLimits: [] },
   }));
+  on("session.messages", () => ({
+    value: [
+      { role: "assistant", text: "", toolUses: [{ tool_use_id: "g1", tool: "Read", input: {} }] },
+    ],
+  }));
   on("session.measure", (_$, e) => ({ changed: e.changed }));
   on("session.start", (_$, e) => ({ cwd: e.cwd }));
   on("ui.open", (_$, e) => {
