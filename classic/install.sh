@@ -7,8 +7,9 @@ set -euo pipefail
 # ---- configuration: set once, before publishing --------------------------
 REPO_SLUG="guiwohl/vane"
 REPO_URL="${VANE_REPO_URL:-https://github.com/${REPO_SLUG}.git}"
-# Must equal "name" in .claude-plugin/marketplace.json and the plugin's own name.
+# NAME must equal "name" in the root .claude-plugin/marketplace.json; PLUGIN names this folder's plugin in it.
 NAME="vane"
+PLUGIN="vane"
 # ---------------------------------------------------------------------------
 
 DRY_RUN=0
@@ -73,7 +74,7 @@ setup_paths() {
   MODS_DIR="$CLAUDE_DIR/mods"
   CHECKOUT="$MODS_DIR/$NAME"
   MK_KEY="$NAME"
-  PLUGIN_KEY="$NAME@$NAME"
+  PLUGIN_KEY="$PLUGIN@$NAME"
   unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
   # Nothing below may depend on the caller's directory.
   cd /
@@ -169,7 +170,7 @@ try:
         drop(d, "enabledPlugins", key)
         sys.stdout.write(json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n")
     elif op == "manifest":
-        ok = d.get("name") == name and any(isinstance(p, dict) and p.get("name") == name for p in d.get("plugins") or [])
+        ok = d.get("name") == name and any(isinstance(p, dict) and p.get("name") == key.split("@")[0] for p in d.get("plugins") or [])
         sys.exit(0 if ok else 1)
 except (ValueError, TypeError, AttributeError, OSError) as exc:
     sys.stderr.write("%s\n" % exc)
@@ -211,7 +212,7 @@ jx() {
           | if .[$sec] == {} then del(.[$sec]) else . end;
         drop("extraKnownMarketplaces"; $n) | drop("enabledPlugins"; $k)' "$file" ;;
     manifest)
-      jq -e --arg n "$MK_KEY" '.name == $n and ((.plugins // []) | map(.name) | index($n) != null)' "$file" >/dev/null ;;
+      jq -e --arg n "$MK_KEY" --arg p "$PLUGIN" '.name == $n and ((.plugins // []) | map(.name) | index($p) != null)' "$file" >/dev/null ;;
   esac
 }
 
@@ -300,7 +301,7 @@ do_install() {
       mkdir -p "$MODS_DIR"
       git clone --quiet -- "$REPO_URL" "$CHECKOUT" || die "git clone failed. Nothing in settings.json was changed."
       jx manifest "$CHECKOUT/.claude-plugin/marketplace.json" 2>/dev/null \
-        || die "the clone has no .claude-plugin/marketplace.json naming '$NAME'. The checkout is at $CHECKOUT; settings.json was not changed."
+        || die "the clone has no .claude-plugin/marketplace.json naming '$PLUGIN'. The checkout is at $CHECKOUT; settings.json was not changed."
     fi
   fi
 
