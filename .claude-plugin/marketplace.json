@@ -9,6 +9,11 @@
       "name": "vane",
       "source": "./classic",
       "description": "Side pane with Overview, Agents, Context, Setup and Spend tabs, a status line, a restyled chat and terminal Mermaid diagrams."
+    },
+    {
+      "name": "vane-code-mode",
+      "source": "./code-mode",
+      "description": "The vane pane, status line and chat for sessions running Claude Code's experimental Code Mode: it tracks tool calls from the transcript and never hooks them."
     }
   ]
 }
