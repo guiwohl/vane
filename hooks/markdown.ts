@@ -32,6 +32,7 @@ export type ListItem = {
   marker: string;
   task: "open" | "done" | null;
   inline: Inline[];
+  nested: (ParagraphBlock | CodeBlock)[];
 };
 export type ListBlock = { kind: "list"; items: ListItem[]; raw: string };
 export type TableBlock = {
@@ -60,14 +61,18 @@ export type Block =
   | CodeBlock;
 
 type Unrawed<B> = B extends unknown ? Omit<B, "raw"> : never;
+type FenceStep = { block: Unrawed<CodeBlock>; next: number };
 type Step = { block: Unrawed<Block> | null; next: number };
 
 const MAX_LINE_LENGTH = 10_000;
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+#.-]*)(.*)$/;
+const INDENTED_FENCE = /^(\s{2,})(?:`{3,}|~{3,})/;
 const FENCE_CLOSE = /^(`{3,}|~{3,})$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
+const SETEXT_UNDERLINE = /^ {0,3}(={2,}|-{2,})\s*$/;
+const MAX_SETEXT_LENGTH = 80;
 const HEADING_CLOSER = /\s+#+\s*$/;
 const ALERT = /^\s*>\s*\[!(\w+)\]\s*(.*)$/;
 const QUOTE_MARKERS = /^(?:\s*>\s?)+/;
@@ -326,11 +331,12 @@ function readBlock(lines: string[], at: number): Step {
     readQuote(lines, at) ??
     readTable(lines, at) ??
     readList(lines, at) ??
+    readSetextHeading(lines, at) ??
     readParagraph(lines, at)
   );
 }
 
-function readFence(lines: string[], at: number): Step | null {
+function readFence(lines: string[], at: number): FenceStep | null {
   const open = lines[at]?.match(FENCE);
   if (!open) return null;
   const close = findFenceClose(lines, at + 1, open[1]!);
@@ -368,6 +374,14 @@ function readHeading(line: string, at: number): Step | null {
     block: { kind: "heading", level: match[1]!.length, inline: parseInline(text) },
     next: at + 1,
   };
+}
+
+function readSetextHeading(lines: string[], at: number): Step | null {
+  const text = (lines[at] ?? "").trim();
+  const underline = SETEXT_UNDERLINE.exec(lines[at + 1] ?? "")?.[1];
+  if (underline === undefined || text.includes("|") || text.length > MAX_SETEXT_LENGTH) return null;
+  const level = underline.startsWith("=") ? 1 : 2;
+  return { block: { kind: "heading", level, inline: parseInline(text) }, next: at + 2 };
 }
 
 const withoutQuoteMarkers = (line: string): string => line.replace(QUOTE_MARKERS, "");
@@ -451,24 +465,47 @@ function alignOf(divider: string): Align {
 
 function readList(lines: string[], at: number): Step | null {
   if (!LIST_ITEM.test(lines[at] ?? "")) return null;
-  const body = takeWhile(
-    lines,
-    at,
-    (line) => LIST_ITEM.test(line) || (LIST_CONTINUATION.test(line) && !FENCE.test(line)),
-  );
   const sources: ListSource[] = [];
-  for (const line of body) {
-    const match = LIST_ITEM.exec(line);
-    if (match)
-      sources.push({ indent: match[1] ?? "", marker: match[2] ?? "-", text: match[3] ?? "" });
-    else sources[sources.length - 1]!.text += ` ${line.trim()}`;
+  let next = at;
+  while (next < lines.length) {
+    const line = lines[next]!;
+    const item = LIST_ITEM.exec(line);
+    const fence = item === null ? readNestedFence(lines, next) : null;
+    if (item)
+      sources.push({ indent: item[1] ?? "", marker: item[2] ?? "-", parts: [item[3] ?? ""] });
+    else if (fence) sources[sources.length - 1]!.parts.push(fence.block);
+    else if (LIST_CONTINUATION.test(line) && !FENCE.test(line))
+      addText(sources[sources.length - 1]!.parts, line.trim());
+    else break;
+    next = fence?.next ?? next + 1;
   }
-  return { block: { kind: "list", items: sources.map(listItem) }, next: at + body.length };
+  return { block: { kind: "list", items: sources.map(listItem) }, next };
 }
 
-type ListSource = { indent: string; marker: string; text: string };
+type ListSource = { indent: string; marker: string; parts: (string | CodeBlock)[] };
 
-function listItem({ indent, marker, text }: ListSource): ListItem {
+function addText(parts: (string | CodeBlock)[], text: string): void {
+  const last = parts[parts.length - 1];
+  if (typeof last === "string") parts[parts.length - 1] = `${last} ${text}`;
+  else parts.push(text);
+}
+
+function readNestedFence(lines: string[], from: number): { block: CodeBlock; next: number } | null {
+  let at = from;
+  while (lines[at]?.trim() === "") at++;
+  const indent = INDENTED_FENCE.exec(lines[at] ?? "")?.[1]?.length;
+  const fence = indent === undefined ? null : readFence(lines, at);
+  if (indent === undefined || fence === null) return null;
+  const outdented = fence.block.lines.map((line) =>
+    line.slice(Math.min(indent, line.length - line.trimStart().length)),
+  );
+  const raw = lines.slice(at, fence.next).join("\n");
+  return { block: { ...fence.block, lines: outdented, raw }, next: fence.next };
+}
+
+function listItem({ indent, marker, parts }: ListSource): ListItem {
+  const [first, ...rest] = parts;
+  const text = typeof first === "string" ? first : "";
   const box = TASK_BOX.exec(text);
   const task = box === null ? null : box[1] === " " ? "open" : "done";
   return {
@@ -477,6 +514,9 @@ function listItem({ indent, marker, text }: ListSource): ListItem {
     marker,
     task,
     inline: parseInline(box === null ? text : text.slice(box[0].length)),
+    nested: rest.map((part) =>
+      typeof part === "string" ? { kind: "paragraph", inline: parseInline(part), raw: part } : part,
+    ),
   };
 }
 

@@ -393,6 +393,47 @@ describe("block kinds", () => {
     expect(marked.inline.map((node) => node.kind)).toEqual(["text", "strong"]);
   });
 
+  test("A54 a line underlined with = or - is a heading of level 1 or 2", () => {
+    const blocks = parse("Title\n=====\nbody\n\nPart **two**\n---\ntail");
+
+    expect(blocks.map((block) => block.kind)).toEqual([
+      "heading",
+      "paragraph",
+      "heading",
+      "paragraph",
+    ]);
+    expect(blocks.map((block) => (block.kind === "heading" ? block.level : 0))).toEqual([
+      1, 0, 2, 0,
+    ]);
+  });
+
+  test("A55 a long sentence above a dash line stays a paragraph, so a heading never cuts it", () => {
+    const kinds = parse(`${"word ".repeat(30)}\n---`).map((block) => block.kind);
+
+    expect(kinds).toEqual(["paragraph", "rule"]);
+  });
+
+  test("A56 an indented fence belongs to its list item and the list goes on after it", () => {
+    const text = ["1. run", "", "   ```sh", "   ls", "     -la", "   ```", "   then", "2. stop"];
+    const blocks = parse(text.join("\n"));
+    const list = blockOf(text.join("\n"), "list");
+
+    expect(blocks).toHaveLength(1);
+    expect(list.items.map((item) => plainOf(item.inline))).toEqual(["run", "stop"]);
+    expect(list.items[0]?.nested.map((block) => block.kind)).toEqual(["code", "paragraph"]);
+    expect(list.items[0]?.nested[0]).toMatchObject({
+      lang: "sh",
+      lines: ["ls", "  -la"],
+      isClosed: true,
+    });
+  });
+
+  test("A57 a fence that is not indented ends the list", () => {
+    const kinds = parse("- a\n```\nx\n```").map((block) => block.kind);
+
+    expect(kinds).toEqual(["list", "code"]);
+  });
+
   for (const source of ["***both***", "___both___", "**_both_**", "*__both__*"]) {
     test(`triple or mixed marks ${source} draw one bold italic run with no marks left`, () => {
       const runs = runsOf(inlineOf(`x ${source} y`));

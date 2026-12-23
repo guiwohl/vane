@@ -48,6 +48,10 @@ const MAX_CODE_SOURCE = 10_000;
 
 const MIN_UNDERLINE = 3;
 
+const TASK_MARKER_WIDTH = 4;
+
+const BULLET_WIDTH = 2;
+
 const LEVEL_NAMES: Record<AlertLevel, string> = {
   note: "Note",
   tip: "Tip",
@@ -104,7 +108,7 @@ function blockView(
         </Text>
       );
     case "list":
-      return listView(ui, block, look, key);
+      return listView(ui, block, look, width, copy, key);
     case "table":
       return tableView(ui, block, look, width, key);
     case "code":
@@ -226,14 +230,21 @@ function alertView(
   );
 }
 
-function listView(ui: Ui, block: ListBlock, look: ReplyLook, key: string): RenderElement {
+function listView(
+  ui: Ui,
+  block: ListBlock,
+  look: ReplyLook,
+  width: number,
+  copy: Copy,
+  key: string,
+): RenderElement {
   const { Box, Text } = ui;
   return (
     <Box key={key} flexDirection="column">
       {block.items.map((item, i) => {
         const isDone = item.task === "done";
         const runs = isDone ? withStyle(item.inline, { strike: true }) : runsOf(item.inline);
-        return (
+        const row = (
           <Box key={`${key}.${i}`} flexDirection="row" paddingLeft={item.depth * 2}>
             <Box flexShrink={0}>
               <Text>{markerView(ui, item, look)}</Text>
@@ -245,9 +256,31 @@ function listView(ui: Ui, block: ListBlock, look: ReplyLook, key: string): Rende
             </Box>
           </Box>
         );
+        if (item.nested.length === 0) return row;
+        const indent = item.depth * 2 + markerWidth(item);
+        return (
+          <Box key={`${key}.${i}`} flexDirection="column" rowGap={1}>
+            {row}
+            <Box
+              flexDirection="column"
+              rowGap={1}
+              paddingLeft={indent}
+              marginBottom={i < block.items.length - 1 ? 1 : 0}
+            >
+              {item.nested.map((nested, n) =>
+                blockView(ui, nested, look, width - indent, copy, `${key}.${i}.${n}`),
+              )}
+            </Box>
+          </Box>
+        );
       })}
     </Box>
   );
+}
+
+function markerWidth(item: ListItem): number {
+  if (item.task !== null) return TASK_MARKER_WIDTH;
+  return item.ordered ? item.marker.length + 1 : BULLET_WIDTH;
 }
 
 function markerView({ Text }: Ui, item: ListItem, look: ReplyLook): RenderElement[] {

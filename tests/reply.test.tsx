@@ -142,6 +142,19 @@ describe("reply blocks", () => {
     expect(findText(tree, "[ ] ")?.props?.color).toBe(palette.muted);
   });
 
+  test("R21 a code block inside a list item is drawn under that item, before the next one", async ($, on) => {
+    mockClipboard(on);
+
+    const tree = await drawnOf(
+      await mountReply($, "- first\n  ```ts\n  const a = 1\n  ```\n- second"),
+    );
+    const drawn = JSON.stringify(tree);
+
+    expect(collect(tree, "Code").map((node) => node.props?.source)).toEqual(["const a = 1"]);
+    expect(drawn.indexOf("first")).toBeLessThan(drawn.indexOf("const a = 1"));
+    expect(drawn.indexOf("const a = 1")).toBeLessThan(drawn.indexOf("second"));
+  });
+
   test("R16 a markdown link is a Link with its href", async ($, on) => {
     mockClipboard(on);
 
