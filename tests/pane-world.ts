@@ -144,18 +144,22 @@ export function worldOf(on: On, spec: WorldSpec = {}): World {
     world.draft.text = e.text;
     return { isFilled: true };
   });
-  on("fs.exists", (_$, e) => ({ value: spec.files?.[e.path] !== undefined }));
+  on("fs.exists", (_$, e) => ({ value: spec.files?.[posixPath(e.path)] !== undefined }));
   on("fs.read", (_$, e) => {
-    const text = spec.files?.[e.path];
+    const text = spec.files?.[posixPath(e.path)];
     if (text === undefined) throw new Error(`ENOENT: ${e.path}`);
     return { value: text };
   });
   on("fs.list", (_$, e) => {
-    const entries = spec.dirs?.[e.path];
+    const entries = spec.dirs?.[posixPath(e.path)];
     if (entries === undefined) throw new Error(`ENOENT: ${e.path}`);
     return { value: entries };
   });
   return world;
+}
+
+function posixPath(path: string): string {
+  return path.replace(/^[A-Za-z]:/, "").replaceAll("\\", "/");
 }
 
 const CATEGORIES: ContextCategory[] = [

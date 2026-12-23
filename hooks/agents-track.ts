@@ -28,7 +28,7 @@ import {
   withSession,
 } from "./spend-model";
 import { forgetShownTab, isShownTab, justEntered } from "./shown-tab";
-import { folderName, isInside } from "./paths";
+import { folderName, isInside, nativePath } from "./paths";
 import { targetOf } from "./tools";
 
 const FLUSH_DELAY_MS = 300;
@@ -161,7 +161,8 @@ export function trackAgents(on: On): void {
   });
 }
 
-async function locate($: EngineInterface, agentId: string, dir: string): Promise<void> {
+async function locate($: EngineInterface, agentId: string, calledDir: string): Promise<void> {
+  const dir = nativePath(calledDir, await $.session.cwd());
   if (!places.has(dir)) places.set(dir, await readPlace($, dir));
   const place = places.get(dir);
   if (!place) return;

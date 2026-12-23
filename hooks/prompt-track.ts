@@ -2,9 +2,11 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, On } from "claude-code";
 
 import type { PromptInfo } from "../types";
+import { isWindowsPath } from "./paths";
 import { emptySpend } from "./spend-model";
 
 const COLOR_ENTRY = '"type":"agent-color"';
+const COLOR_ENTRY_PATTERN = "type.:.agent-color";
 
 const promptInfoAtom = atom(
   { plugin: "vane", key: "promptInfo" } as const,
@@ -89,6 +91,12 @@ async function refreshColor($: EngineInterface, transcriptPath: string): Promise
   await update($, sessionColorAtom, () => agentColor);
 }
 
+function colorSearch(transcriptPath: string): string[] {
+  return isWindowsPath(transcriptPath)
+    ? ["findstr", "/R", `/C:${COLOR_ENTRY_PATTERN}`, transcriptPath.replaceAll("/", "\\")]
+    : ["grep", "-a", COLOR_ENTRY, transcriptPath];
+}
+
 function colorOf(line: string): string | undefined {
   try {
     const { agentColor } = JSON.parse(line) as { agentColor?: unknown };
@@ -103,7 +111,7 @@ async function lastAgentColor(
   transcriptPath: string,
 ): Promise<string | undefined> {
   try {
-    const { stdout } = await $.process.run(["grep", "-a", COLOR_ENTRY, transcriptPath]);
+    const { stdout } = await $.process.run(colorSearch(transcriptPath));
     return stdout
       .trimEnd()
       .split("\n")

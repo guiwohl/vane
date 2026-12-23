@@ -22,9 +22,16 @@ git clone https://github.com/guiwohl/vane.git ~/.claude/mods/vane
 ~/.claude/mods/vane/install.sh install
 ```
 
+On Windows, the same from PowerShell:
+
+```
+git clone https://github.com/guiwohl/vane.git "$env:USERPROFILE\.claude\mods\vane"
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\mods\vane\install.ps1" install
+```
+
 Then `/reload-plugins`, or restart Claude Code.
 
-Needs `git`, `bash` 3.2 or newer, Linux or macOS, and Claude Code 2.1.289+.
+Needs `git` and Claude Code 2.1.289+, on Linux, macOS or Windows. The installer needs `bash` 3.2 or newer, or on Windows the PowerShell it ships with.
 
 ## What it does
 
@@ -35,7 +42,7 @@ Needs `git`, `bash` 3.2 or newer, Linux or macOS, and Claude Code 2.1.289+.
 - **Spend** — the session cost split by agent, and the biggest tool results.
 - **Chat** — Mermaid diagrams, tables, alerts, code panels and diff panels, drawn in the terminal.
 - **Details** — a tool group's `Details` button opens that call in the pane; Esc leaves it.
-- **Commands** — `/session` and `/hud` toggle the pane.
+- **Commands** — `/hud` toggles the pane. So does `/session`, on Claude Code versions that do not ship a command of that name.
 
 ## Screenshots
 
@@ -61,11 +68,11 @@ Captures of the reshaped pane itself are not in the repository yet. Upstream's w
 
 ## Details
 
-**What it runs and reads.** It works only on your machine and sends nothing over the network. It starts two read-only programs — `git rev-parse` for the branch on agent cards, and `grep` on the transcript to find your `/color` — and reads your skill, command and MCP files.
+**What it runs and reads.** It works only on your machine and sends nothing over the network. It starts two read-only programs — `git rev-parse` for the branch on agent cards, and `grep` (`findstr` on Windows) on the transcript to find your `/color` — and reads your skill, command and MCP files.
 
 **What it changes for the model.** One thing: `hooks/reread-guard.ts` replaces a `Read` result the model has already received identically with a short note saying so, matched by hashing the delivered content. The transcript keeps the real text, and no other tool result is touched.
 
-**The installer.** `install.sh` also takes `update` (fast-forwards the checkout, refusing if it is dirty or diverged) and `remove` (asks, then disables the plugin and deletes the checkout). `--dry-run` prints what any of them would do. It installs globally and touches no project: it writes only inside `~/.claude`, backs up `settings.json` with a timestamp before editing it as JSON, and replaces it atomically.
+**The installer.** `install.sh`, and `install.ps1` on Windows, also takes `update` (fast-forwards the checkout, refusing if it is dirty or diverged) and `remove` (asks, then disables the plugin and deletes the checkout). `--dry-run` prints what any of them would do. It installs globally and touches no project: it writes only inside `~/.claude`, backs up `settings.json` with a timestamp before editing it as JSON, and replaces it atomically.
 
 **Where the pane sits.** It docks beside the chat from 110 columns; narrower, or under tmux, it opens inline above the prompt.
 

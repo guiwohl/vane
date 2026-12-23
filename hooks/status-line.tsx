@@ -1,9 +1,9 @@
 import { atom, read } from "claude-code";
-import type { On } from "claude-code";
+import type { EngineInterface, On } from "claude-code";
 
 import type { PromptInfo, UsageSnap } from "../types";
 import { shortModel } from "./format";
-import { tildePath } from "./paths";
+import { homeFolder, tildePath } from "./paths";
 import { clipStart } from "./text-width";
 
 const DROPPED_HINTS = new Set(["(shift+tab to cycle)", "← for agents"]);
@@ -34,7 +34,7 @@ export function renderStatusLine(on: On): void {
     const [usage, info, home, nowMs] = await Promise.all([
       read($, usageAtom),
       read($, promptInfoAtom),
-      $.env.get("HOME"),
+      homeOf($),
       $.clock.now(),
     ]);
     const { Box, Text } = $.ui.resolve(e);
@@ -55,6 +55,10 @@ export function renderStatusLine(on: On): void {
       </Box>
     );
   });
+}
+
+async function homeOf($: EngineInterface): Promise<string | undefined> {
+  return homeFolder(await $.env.get("HOME"), await $.env.get("USERPROFILE"));
 }
 
 function statusPieces(

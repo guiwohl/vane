@@ -64,6 +64,23 @@ describe("the pane tab tracks the session colour", () => {
   });
 });
 
+describe("reading the session colour on Windows", () => {
+  test("K10 a Windows transcript is searched with findstr and paints the tab", async ($, on) => {
+    const world = worldOf(on, ["red"]);
+    await $.session.start(SESSION_START);
+    await $.classic.Stop({ ...stop(), transcript_path: "C:/Users/me/s.jsonl" });
+    await world.settle();
+
+    expect(world.searches.at(-1)).toEqual([
+      "findstr",
+      "/R",
+      "/C:type.:.agent-color",
+      "C:\\Users\\me\\s.jsonl",
+    ]);
+    expect((await selectedTabPaint($)).background).toBe(RED);
+  });
+});
+
 describe("the pane tab follows the session colour", () => {
   for (const name of ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"]) {
     test(`K8 under /color ${name} the selected tab is that accent with clawd_background text`, async ($, on) => {
@@ -116,7 +133,10 @@ describe("the side pane", () => {
   });
 });
 
-function worldOf(on: On, initial: string[]): { entries: string[]; settle: () => Promise<void> } {
+type World = { entries: string[]; searches: string[][]; settle: () => Promise<void> };
+
+function worldOf(on: On, initial: string[]): World {
+  const searches: string[][] = [];
   const clock = mock.clock(on);
   const entries = [...initial];
   mock.env(on, { HOME: "/home" });
@@ -137,24 +157,23 @@ function worldOf(on: On, initial: string[]): { entries: string[]; settle: () => 
   on("classic.Stop", () => ({}));
   on("command.run", () => ({}));
   on("classic.PostToolUse", () => ({}));
-  on(
-    "process.run",
-    () =>
-      ({
-        value: {
-          exitCode: entries.length === 0 ? 1 : 0,
-          stdout: entries
-            .map((agentColor) =>
-              agentColor.startsWith("{")
-                ? `${agentColor}\n`
-                : `{"type":"agent-color","agentColor":"${agentColor}","sessionId":"s"}\n`,
-            )
-            .join(""),
-          stderr: "",
-        },
-      }) as never,
-  );
-  return { entries, settle: () => clock.settle() };
+  on("process.run", (_$, e) => {
+    searches.push([...e.argv]);
+    return {
+      value: {
+        exitCode: entries.length === 0 ? 1 : 0,
+        stdout: entries
+          .map((agentColor) =>
+            agentColor.startsWith("{")
+              ? `${agentColor}\n`
+              : `{"type":"agent-color","agentColor":"${agentColor}","sessionId":"s"}\n`,
+          )
+          .join(""),
+        stderr: "",
+      },
+    } as never;
+  });
+  return { entries, searches, settle: () => clock.settle() };
 }
 
 function stop(): Parameters<Engine["classic"]["Stop"]>[0] {

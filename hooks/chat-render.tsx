@@ -24,6 +24,7 @@ import type { Accent } from "./pane-kit";
 import { fillsFor } from "./palette";
 import type { Fills } from "./palette";
 import { PANE } from "./pane-tab";
+import { homeFolder } from "./paths";
 import { accentOf } from "./session-color";
 
 const DIFF_TOOLS = new Set(["Edit", "Write"]);
@@ -102,6 +103,10 @@ type FinishedCall = { tool_use_id: string; tool: string; output?: unknown; isErr
 type CallEvent = ResolveInput & RenderEvent & { props: FinishedCall };
 type Draw<E> = (e: E) => RenderElement | Promise<RenderElement>;
 
+async function homeOf($: EngineInterface): Promise<string | undefined> {
+  return homeFolder(await $.env.get("HOME"), await $.env.get("USERPROFILE"));
+}
+
 async function drawWithChanges<E extends CallEvent>(
   $: EngineInterface,
   e: E,
@@ -112,7 +117,7 @@ async function drawWithChanges<E extends CallEvent>(
   if (changes === null) return next(e);
   const [{ cwd }, home, accent, fills] = await Promise.all([
     read($, promptInfoAtom),
-    $.env.get("HOME"),
+    homeOf($),
     currentAccent($),
     currentFills($),
   ]);

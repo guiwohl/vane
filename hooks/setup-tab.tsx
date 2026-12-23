@@ -21,6 +21,7 @@ import { resetSkillsCache, skillEntriesOf } from "./skills-load";
 import type { Folders } from "./skills-load";
 import type { McpAction } from "./servers";
 import { withoutFolder } from "./use-counts";
+import { homeFolder } from "./paths";
 import type { UseCounts } from "./use-counts";
 
 export const SETUP_TAB = { id: "setup", label: "Setup" };
@@ -138,8 +139,12 @@ function resetSetup(): void {
   openSections = [];
 }
 
+async function homeOf($: EngineInterface): Promise<string | undefined> {
+  return homeFolder(await $.env.get("HOME"), await $.env.get("USERPROFILE"));
+}
+
 async function foldersOf($: EngineInterface): Promise<Folders> {
-  const [home, cwd] = await Promise.all([$.env.get("HOME"), $.session.cwd()]);
+  const [home, cwd] = await Promise.all([homeOf($), $.session.cwd()]);
   return { home: home ?? "", cwd };
 }
 

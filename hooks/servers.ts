@@ -1,5 +1,7 @@
 import type { ContextMcpTool } from "claude-code";
 
+import { comparablePath } from "./paths";
+
 export type McpAction = "reconnect" | "disable" | "enable";
 
 export type Server = { name: string; tools: number; tokens: number; loadedTokens: number };
@@ -37,6 +39,10 @@ type ClaudeConfig = McpServerMap & { projects?: Record<string, ProjectConfig> };
 const CLAUDE_AI_NAME = /^claude[. _]ai[ _]/;
 const ENGINE_NAME_UNSAFE = /[^\w-]/g;
 
+export function engineNameOf(name: string): string {
+  return name.replace(ENGINE_NAME_UNSAFE, "_");
+}
+
 export function disabledServersOf(configText: string, cwd: string): string[] {
   const project = projectOf(parseConfig(configText), cwd)?.project;
   return [...(project?.disabledMcpServers ?? []), ...(project?.disabledMcpjsonServers ?? [])];
@@ -56,7 +62,7 @@ export function scopeIndexOf(configText: string, projectMcpText: string, cwd: st
   const index: ScopeIndex = new Map();
   for (const [scope, source] of sources) {
     for (const name of Object.keys(source?.mcpServers ?? {})) {
-      const engineName = name.replace(ENGINE_NAME_UNSAFE, "_");
+      const engineName = engineNameOf(name);
       if (!index.has(engineName)) index.set(engineName, scope);
     }
   }
@@ -65,7 +71,7 @@ export function scopeIndexOf(configText: string, projectMcpText: string, cwd: st
 
 export function scopeOf(name: string, index: ScopeIndex): McpScope {
   if (CLAUDE_AI_NAME.test(name)) return "claudeai";
-  return index.get(name.replace(ENGINE_NAME_UNSAFE, "_")) ?? "dynamic";
+  return index.get(engineNameOf(name)) ?? "dynamic";
 }
 
 function parseConfig(text: string): ClaudeConfig {
@@ -81,7 +87,9 @@ function projectOf(
   cwd: string,
 ): { root: string; project: ProjectConfig } | undefined {
   const projects = config.projects ?? {};
-  const root = ancestorsOf(cwd).find((path) => path in projects);
+  const rootOf = new Map(Object.keys(projects).map((path) => [comparablePath(path), path]));
+  const nearest = ancestorsOf(comparablePath(cwd)).find((path) => rootOf.has(path));
+  const root = nearest === undefined ? undefined : rootOf.get(nearest);
   const project = root === undefined ? undefined : projects[root];
   return root === undefined || project === undefined ? undefined : { root, project };
 }

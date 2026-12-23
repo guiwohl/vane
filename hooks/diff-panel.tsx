@@ -6,6 +6,7 @@ import { memo } from "./memo";
 import type { Accent } from "./pane-kit";
 import { palette } from "./palette";
 import type { Fills } from "./palette";
+import { fileUrl, relativePath, tildePath } from "./paths";
 import { replyLook } from "./reply-look";
 import type { ReplyLook } from "./reply-look";
 
@@ -178,7 +179,7 @@ function headerView(
   return (
     <Box key="header" width={width}>
       <Box flexGrow={1} flexShrink={1} minWidth={0} paddingX={1}>
-        <Link href={`file://${encodeURI(change.filePath)}`}>
+        <Link href={fileUrl(change.filePath)}>
           <Text bold wrap="truncate-start" color={look.prose}>
             {path}
           </Text>
@@ -196,9 +197,8 @@ function headerView(
 }
 
 function displayPath(path: string, cwd: string, home: string | undefined): string {
-  if (cwd !== "" && path.startsWith(`${cwd}/`)) return path.slice(cwd.length + 1);
-  if (home && path.startsWith(`${home}/`)) return `~${path.slice(home.length)}`;
-  return path;
+  const relative = relativePath(path, cwd);
+  return relative === path ? tildePath(path, home) : relative;
 }
 
 type Tag = { key: string; text: string; color: string };
