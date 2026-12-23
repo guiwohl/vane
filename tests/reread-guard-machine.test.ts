@@ -1,4 +1,4 @@
-import { describe, expect, test } from "claude-code/testing";
+import { describe, expect, mock, test } from "claude-code/testing";
 import type { On } from "claude-code";
 import type { Engine } from "claude-code/testing";
 
@@ -182,6 +182,7 @@ function world(on: On): void {
     state.set(keyOf(e), { value: JSON.parse(JSON.stringify(e.value)), version });
     return { value: { isSet: true, version } };
   });
+  mock.env(on, { HOME: "/h/u" });
   on("classic.PostToolUse", () => ({}));
   on("classic.PreCompact", () => ({}));
   on("classic.SessionStart", () => ({}));
