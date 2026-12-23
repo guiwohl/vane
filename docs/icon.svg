@@ -1,10 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="vane">
-  <rect width="128" height="128" rx="28" fill="#1b1a19"/>
-  <path d="M64 50V102M48 102H80" fill="none" stroke="#f0eee6" stroke-width="7" stroke-linecap="round"/>
-  <g transform="rotate(-14 64 48)" fill="#d97757" stroke="#d97757" stroke-linejoin="round">
-    <path d="M30 48H90" stroke-width="7"/>
-    <path d="M88 36L108 48L88 60Z" stroke-width="4"/>
-    <path d="M18 36H28L38 48L28 60H18L26 48Z" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 22 112 90" role="img" aria-label="vane">
+  <mask id="pivot">
+    <rect x="0" y="0" width="128" height="128" fill="#fff"/>
+    <circle cx="64" cy="48" r="11" fill="#000"/>
+  </mask>
+  <g mask="url(#pivot)">
+    <path d="M64 50V104M46 104H82" fill="none" stroke="#8f8a82" stroke-width="7" stroke-linecap="round"/>
+    <g transform="rotate(-14 64 48)" fill="#d97757" stroke="#d97757" stroke-linejoin="round">
+      <path d="M30 48H90" stroke-width="7"/>
+      <path d="M88 36L108 48L88 60Z" stroke-width="4"/>
+      <path d="M18 36H28L38 48L28 60H18L26 48Z" stroke-width="4"/>
+    </g>
   </g>
-  <circle cx="64" cy="48" r="8" fill="#f0eee6" stroke="#1b1a19" stroke-width="4"/>
+  <circle cx="64" cy="48" r="7" fill="#d97757"/>
 </svg>
