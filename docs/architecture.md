@@ -9,7 +9,7 @@ How vane is wired. This page describes roles, not line numbers.
 - `registerSessionPane`: the pane shell (tab bar, tab choice). It is registered first, so it runs before the tab hooks.
 - `trackAgents`, `trackPromptInfo`, `trackActivity`, `trackUsage`, `trackSeries`: record events into state.
 - `registerTabs`: one register function per tab.
-- `registerSessionCommand`: the `/session` command and opening the pane.
+- `registerSessionCommand`: the `/hud` and `/session` commands and opening the pane. Newer Claude Code versions keep `/session` for themselves, so a refused name is logged and skipped.
 - `renderChat`: draws chat messages, tool rows and the status row.
 - `registerProbe`: only when the `probe` option is on.
 

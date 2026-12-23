@@ -11,6 +11,11 @@ import { TABS } from "./tabs";
 
 const BODY_PADDING = 1;
 
+const HUD_COMMAND = "hud";
+const SESSION_COMMAND = "session";
+
+let ownsSessionCommand = false;
+
 const sessionColorAtom = atom({ plugin: "vane", key: "sessionColor" } as const, "default");
 const tabAtom = atom({ plugin: "vane", key: "tab" } as const, "activity");
 const themeAtom = atom({ plugin: "vane", key: "theme" } as const, "dark");
@@ -48,8 +53,8 @@ export function registerSessionPane(on: On): void {
 
 export function registerSessionCommand(on: On): void {
   on("session.start", { isInteractive: true }, async ($, e, next) => {
-    await $.command.register({ name: "session", description: "Toggle the Session side pane" });
-    await $.command.register({ name: "hud", description: "Toggle the Session side pane" });
+    await registerToggle($, HUD_COMMAND);
+    ownsSessionCommand = await registerToggle($, SESSION_COMMAND);
     void openPane($);
     return next(e);
   });
@@ -59,7 +64,8 @@ export function registerSessionCommand(on: On): void {
     return next(e);
   });
 
-  on("command.run", { command: ["session", "hud"] }, async ($) => {
+  on("command.run", { command: ["session", "hud"] }, async ($, e, next) => {
+    if (e.command === SESSION_COMMAND && !ownsSessionCommand) return next(e);
     try {
       await togglePane($);
       return {};
@@ -69,6 +75,16 @@ export function registerSessionCommand(on: On): void {
       return { text };
     }
   });
+}
+
+async function registerToggle($: EngineInterface, name: string): Promise<boolean> {
+  try {
+    await $.command.register({ name, description: "Toggle the Session side pane" });
+    return true;
+  } catch (error) {
+    $.ui.log(`vane: /${name} was not registered: ${String(error)}`, { to: "debug" });
+    return false;
+  }
 }
 
 async function togglePane($: EngineInterface): Promise<void> {

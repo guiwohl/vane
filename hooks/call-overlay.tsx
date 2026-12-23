@@ -15,7 +15,7 @@ const openCallAtom = atom({ plugin: "vane", key: "openCall" } as const, null as 
 const openAgentAtom = atom({ plugin: "vane", key: "openAgent" } as const, null as string | null);
 
 export function registerCallOverlay(on: On): void {
-  on("command.run", { command: "session" }, async ($, e, next) => {
+  on("command.run", { command: ["session", "hud"] }, async ($, e, next) => {
     try {
       await update($, openCallAtom, () => null);
       return await next(e);
