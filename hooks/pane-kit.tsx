@@ -3,6 +3,7 @@ import type { ElementTable, RenderElement, UiPressArgument } from "claude-code";
 import type { AgentStatus } from "../types";
 import { palette } from "./palette";
 import { paneInk } from "./pane-ink";
+import { clipEnd } from "./text-width";
 
 type Ui = ElementTable;
 
@@ -160,8 +161,7 @@ function fixedPart({ Box, Text }: Ui, part: Part | Part[], maxCells: number): Re
 }
 
 function clip(text: string, maxCells: number): string {
-  if (text.length <= maxCells) return text;
-  return maxCells <= 1 ? text.slice(0, maxCells) : `${text.slice(0, maxCells - 1)}…`;
+  return maxCells < 1 ? "" : clipEnd(text, maxCells);
 }
 
 export function bar(
