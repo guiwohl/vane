@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="72" alt="">
+
 # vane
 
 A calm rich chat and three side panes for Claude Code.
