@@ -97,6 +97,10 @@ async function pluginRootsOf(readText: ReadText, home: string): Promise<Map<stri
   return pluginRoots;
 }
 
+export async function installedPluginNames(readText: ReadText, home: string): Promise<string[]> {
+  return [...(await pluginRootsOf(readText, home)).keys()];
+}
+
 function parseRegistry(text: string): Record<string, { installPath?: string }[]> {
   try {
     const parsed = JSON.parse(text) as { plugins?: Record<string, { installPath?: string }[]> };

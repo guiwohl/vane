@@ -1,5 +1,5 @@
 import { describe, expect, test } from "claude-code/testing";
-import { mcpCommandName } from "../hooks/mcp-name";
+import { mcpCommandName, noteInstalledPlugins } from "../hooks/mcp-name";
 
 describe("the MCP command name", () => {
   test("MN1 a plugin server whose plugin and server names differ is named plugin:plugin:server", () => {
@@ -21,6 +21,18 @@ describe("the MCP command name", () => {
     const names = ["claude-in-chrome", "my_server", "my_plugin_a_b"];
 
     expect(names.map(mcpCommandName)).toEqual(names);
+  });
+
+  test("MN6 an installed plugin with _ or an unsafe character in its name gives the right server", () => {
+    noteInstalledPlugins(["my", "my_plugin", "dot.plugin"]);
+
+    expect(
+      ["plugin_my_plugin_my_server", "plugin_my_server", "plugin_dot_plugin_db"].map(
+        mcpCommandName,
+      ),
+    ).toEqual(["plugin:my_plugin:my_server", "plugin:my:server", "plugin:dot.plugin:db"]);
+
+    noteInstalledPlugins([]);
   });
 
   test("MN5 a name with no plugin part or no server part (plugin_x, plugin_x_, plugin__x) is not rewritten", () => {
