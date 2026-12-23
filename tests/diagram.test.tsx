@@ -1,13 +1,13 @@
 import { describe, expect, mock, test } from "claude-code/testing";
 import type { Engine, Mounted } from "claude-code/testing";
 import type { On } from "claude-code";
-import { drawDiagram } from "../hooks/diagram";
-import { textList } from "../hooks/diagram-list";
-import { diagramPanel } from "../hooks/diagram-paint";
-import { fillsFor, palette } from "../hooks/palette";
-import { replyLook } from "../hooks/reply-look";
-import { accentOf } from "../hooks/session-color";
-import { childrenOf, collect, diagramPanels, diagramRows } from "./draw-tree";
+import { drawDiagram } from "../hooks/rich-chat/diagrams/diagram";
+import { textList } from "../hooks/rich-chat/diagrams/diagram-list";
+import { artRows } from "../hooks/rich-chat/diagrams/diagram-paint";
+import { fillsFor, palette } from "../hooks/shared/palette";
+import { replyLook } from "../hooks/rich-chat/markdown/reply-look";
+import { accentOf } from "../hooks/shared/session-color";
+import { diagramPanels, diagramRows, drawnRowsOf } from "./draw-tree";
 
 type Reply = Mounted<"terminal", "AssistantMessage">;
 
@@ -31,28 +31,7 @@ const SEQUENCE = [
   "  U->>A: request data",
   "  A-->>U: response, ok",
 ].join("\n");
-const CHART = [
-  "xychart-beta",
-  '  title "Sales"',
-  "  x-axis [jan, feb, mar]",
-  '  y-axis "units" 0 --> 10',
-  "  bar [3, 7, 5]",
-].join("\n");
-
 const GREEN = accentOf("green");
-const SINGLE_SERIES = [
-  "xychart-beta",
-  "  x-axis [jan, feb, mar]",
-  '  y-axis "units" 0 --> 10',
-  "  bar [3, 9, 5]",
-].join("\n");
-const TWO_SERIES = [
-  "xychart-beta",
-  "  x-axis [jan, feb, mar]",
-  '  y-axis "units" 0 --> 10',
-  "  bar [3, 9, 5]",
-  "  bar [4, 2, 8]",
-].join("\n");
 const TANGLED_FLOWCHART = [
   "flowchart TD",
   "  A[a] --> B[b]",
@@ -107,8 +86,9 @@ describe("flowchart placements", () => {
 
     const rows = await drawnRows(ui);
     expect(await ui.find({ type: "Code" })).toBeUndefined();
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
     expect(rows[0]).toBe("grilling → spec.md");
+    expect(rows[5]).toMatch(/^Listed because the drawing needs \d+ columns$/);
     expect(rows.join("")).not.toMatch(/[┌└│├►▼]/);
   });
 });
@@ -154,35 +134,25 @@ describe("other diagram kinds", () => {
     expect(rows[response + 1]).toMatch(/◄╌+/);
   });
 
-  test("D7 an xychart-beta is drawn as bars in proportion to their values under its title", async ($) => {
-    const ui = await mountReply($, mermaid(CHART), NARROW);
-
-    const rows = await drawnRows(ui);
-    expect(await ui.find({ type: "Code" })).toBeUndefined();
-    expect(rows[0]).toContain("Sales");
-    const [jan, feb, mar] = barHeights(rows);
-    expect(feb).toBeGreaterThan(mar!);
-    expect(mar).toBeGreaterThan(jan!);
-    expect(rows.at(-1)).toMatch(/jan\s+feb\s+mar/);
-  });
-
   test("D8 a sequenceDiagram at 20 columns is a list of messages with participant names", () => {
-    expect(drawDiagram(SEQUENCE, TINY)).toEqual({
-      kind: "list",
-      lines: ["User → API: request data", "API → User: response, ok"],
-    });
+    const diagram = drawDiagram(SEQUENCE, TINY);
+
+    expect(diagram.kind === "list" && diagram.lines).toEqual([
+      "User → API: request data",
+      "API → User: response, ok",
+    ]);
   });
 });
 
 describe("failure", () => {
   test("D9 an unsupported diagram keeps its source in a code card with one line giving the reason", async ($) => {
-    const ui = await mountReply($, mermaid('pie title Pets\n  "Dogs": 3'), WIDE);
+    const ui = await mountReply($, mermaid("gantt\n  title Pets"), WIDE);
 
-    expect((await ui.find({ type: "Code" }))?.props.source).toContain("pie title Pets");
+    expect((await ui.find({ type: "Code" }))?.props.source).toContain("title Pets");
     expect(
       await ui.find({
         type: "Text",
-        text: 'diagram could not be drawn: Invalid mermaid header: "pie title Pets"',
+        text: 'diagram could not be drawn: Invalid mermaid header: "gantt"',
       }),
     ).toBeDefined();
   });
@@ -191,14 +161,45 @@ describe("failure", () => {
     expect(drawDiagram("   ", WIDE)).toEqual({ kind: "failed", reason: "the diagram is empty" });
   });
 
-  test("D11 a drawing wider than the width with no edge list says how wide it may be", () => {
-    const wide =
-      "stateDiagram-v2\n  [*] --> A_state_with_a_very_long_name_indeed\n  A_state_with_a_very_long_name_indeed --> [*]";
+  test("D11 a state, class or er diagram that is too wide is listed as relations", () => {
+    const listed: [string, string[]][] = [
+      [
+        "stateDiagram-v2\n  [*] --> Waiting_for_input\n  Waiting_for_input --> [*] : stop",
+        ["start → Waiting_for_input", "Waiting_for_input → end: stop"],
+      ],
+      [
+        "classDiagram\n  LongAnimalName <|-- DuckWithLongName",
+        ["DuckWithLongName → LongAnimalName: extends"],
+      ],
+      [
+        "erDiagram\n  CUSTOMER_ACCOUNT ||--o{ ORDER_HISTORY : places",
+        ["CUSTOMER_ACCOUNT → ORDER_HISTORY: places"],
+      ],
+    ];
 
-    expect(drawDiagram(wide, 20)).toEqual({
-      kind: "failed",
-      reason: "the drawing is wider than 16 columns",
-    });
+    for (const [source, lines] of listed) {
+      const diagram = drawDiagram(source, TINY);
+      expect(diagram.kind === "list" && diagram.lines).toEqual(lines);
+    }
+  });
+
+  test("D28 a state diagram names its start and end and keeps labels off the borders", () => {
+    const art = drawnArt(
+      "stateDiagram-v2\n  [*] --> Idle\n  Idle --> Done : finish\n  Done --> [*]",
+    );
+
+    expect(art).toMatch(/● start[\s\S]*Idle[\s\S]*Done[\s\S]*◉ end/);
+    expect(art).not.toMatch(/─finish─/);
+    expect(drawnArt("stateDiagram-v2\n  A --> B")).not.toMatch(/start|end/);
+  });
+
+  test("D27 a front matter title heads the drawing and the copy button returns the source", async ($) => {
+    const source = "---\ntitle: Release path\n---\nflowchart LR\n  A[Build] --> B[Ship]";
+    const ui = await mountReply($, mermaid(source), NARROW);
+
+    expect(await ui.find({ type: "Text", text: /Release path/ })).toBeDefined();
+    expect((await drawnRows(ui)).join("\n")).toMatch(/Build.*►.*Ship/);
+    expect(await ui.find({ type: "Button" })).toBeDefined();
   });
 });
 
@@ -232,46 +233,24 @@ describe("colour and fixes", () => {
     expect(new Set(arrows)).toEqual(new Set([GREEN]));
   });
 
-  test("D14 in a single-series bar chart the tallest bar is strong, the others muted, with values above", async ($) => {
-    const ui = await mountReply($, mermaid(SINGLE_SERIES), NARROW);
+  test("D17 a node has one border colour, its name is bold and an edge label is not", () => {
+    const look = replyLook(null);
+    const runs = artRows(drawnArt("flowchart LR\n  A[Build] -->|ok| B[Ship]"), look).flat();
+    const runOf = (text: string) => runs.find((run) => run.text.trim() === text);
 
-    const bars = await runColors(ui, /^█+$/);
-    expect(bars[0]).toBe(replyLook(null).strong);
-    expect(new Set(bars)).toEqual(new Set([replyLook(null).strong, palette.muted]));
-    const rows = drawnArt(SINGLE_SERIES).split("\n");
-    const valueRow = rows.findIndex((row) => row.includes("9"));
-    expect(rows[valueRow + 1]![rows[valueRow]!.indexOf("9")]).toBe("█");
-    for (const value of ["3", "5"]) expect(rows.join("\n")).toContain(value);
+    expect(runOf("Build")?.isBold).toBe(true);
+    expect(runOf("ok")?.isBold).toBeUndefined();
+    const borders = runs.filter(({ text }) => text.includes("┌"));
+    expect(new Set(borders.map(({ color }) => color))).toEqual(new Set([look.hues[0]]));
   });
 
-  test("D15 under the default colour the tallest bar is palette.userText", async ($) => {
-    const ui = await mountReply($, mermaid(SINGLE_SERIES), NARROW);
-
-    expect((await runColors(ui, /^█+$/))[0]).toBe(palette.userText);
-  });
-
-  test("D16 a two-series bar chart has two bar hues", async ($) => {
-    const ui = await mountReply($, mermaid(TWO_SERIES), NARROW);
-
-    expect(new Set(await runColors(ui, /^█+$/)).size).toBe(2);
-  });
-
-  test("D17 a sequence participant has the same hue at the top and the bottom", async ($) => {
-    const ui = await mountReply($, mermaid(SEQUENCE), NARROW);
-
-    const users = await runColors(ui, /User/);
-    expect(users).toHaveLength(2);
-    expect(users[0]).toBe(users[1]);
-    expect(users[0]).not.toBe(palette.text);
-  });
-
-  test("D24 a flowchart, a sequence diagram and a bar chart float on the terminal with no fill", async ($) => {
-    for (const source of [OWNER_FLOWCHART, SEQUENCE, CHART]) {
+  test("D24 a flowchart and a sequence diagram float on the terminal with no fill", async ($) => {
+    for (const source of [OWNER_FLOWCHART, SEQUENCE]) {
       const ui = await mountReply($, mermaid(source), WIDE);
 
       const panels = diagramPanels(await ui.drawn());
       expect(panels).toHaveLength(1);
-      const rows = childrenOf(panels[0]!);
+      const rows = drawnRowsOf(panels[0]!);
       expect(rows.length).toBeGreaterThan(0);
       expect(panels[0]!.props?.backgroundColor).toBeUndefined();
       expect(rows.map((row) => row.props?.backgroundColor)).toEqual(rows.map(() => undefined));
@@ -287,12 +266,11 @@ describe("colour and fixes", () => {
   });
 
   test("D26 under a light or ansi theme the diagram text takes the terminal colour, not the theme text key", () => {
-    const ui = { Box: "Box", Text: "Text" } as never;
     const look = replyLook(accentOf("green"), fillsFor("light-ansi"));
 
-    const panel = diagramPanel(ui, drawnArt(SEQUENCE, WIDE), look, "d") as never;
+    const runs = artRows(drawnArt(SEQUENCE, WIDE), look).flat();
 
-    const colours = new Set(collect(panel, "Text").map((run) => run.props?.color));
+    const colours = new Set(runs.map(({ color }) => color));
     expect(colours.has(palette.text)).toBe(false);
   });
 
@@ -302,23 +280,8 @@ describe("colour and fixes", () => {
     }
   });
 
-  test("D19 a quoted x category with a comma is drawn as one category", () => {
-    const art = drawnArt(SINGLE_SERIES.replace("jan, feb, mar", '"Q1, 2026", feb, mar'));
-
-    expect(art).toContain("Q1, 2026");
-    expect(art).not.toMatch(/Q1\s{2,}2026/);
-    expect(art.match(/┬/g)).toHaveLength(3);
-  });
-
   test("D20 an edge label written after a space is drawn", () => {
     expect(drawnArt("flowchart LR\n  A --> |yes| B")).toContain("yes");
-  });
-
-  test("D21 an xychart at 60 and 200 columns stays within the reply width", () => {
-    for (const columns of [60, 200]) {
-      const rows = drawnArt(SINGLE_SERIES, columns).split("\n");
-      expect(Math.max(...rows.map((row) => [...row].length))).toBeLessThanOrEqual(columns - 4);
-    }
   });
 });
 
@@ -355,12 +318,6 @@ function drawnArt(source: string, columns = NARROW): string {
 
 async function drawnRows(ui: Reply): Promise<string[]> {
   return diagramRows(await ui.drawn());
-}
-
-function barHeights(rows: string[]): number[] {
-  const axis = rows.findLastIndex((row) => row.includes("┬"));
-  const ticks = [...rows[axis]!].flatMap((char, x) => (char === "┬" ? [x] : []));
-  return ticks.map((x) => rows.filter((row) => [...row][x] === "█").length);
 }
 
 function worldOf(on: On, colorName: string): void {

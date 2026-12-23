@@ -1,9 +1,9 @@
 import { describe, expect, test } from "claude-code/testing";
 import type { Engine } from "claude-code/testing";
 
-import { displayWidth } from "../hooks/text-width";
-import { palette } from "../hooks/palette";
-import { replyLook } from "../hooks/reply-look";
+import { displayWidth } from "../hooks/shared/text-width";
+import { palette } from "../hooks/shared/palette";
+import { replyLook } from "../hooks/rich-chat/markdown/reply-look";
 import { collect, findText, textOf } from "./draw-tree";
 import type { Node } from "./draw-tree";
 
@@ -115,7 +115,7 @@ describe("tables", () => {
 
     expect(findText(tree, "x.ts")?.props?.color).toBe(look.code);
     expect(findText(tree, "bold")?.props?.color).toBe(look.strong);
-    expect(findText(tree, "bold")?.props?.bold).toBe(true);
+    expect(findText(tree, "bold")?.props?.weight).toBe("bold");
     expect(look.code).toBe(palette.button);
   });
 

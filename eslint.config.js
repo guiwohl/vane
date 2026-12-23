@@ -2,7 +2,17 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["hooks/vendor/**", "types/**", ".claude-plugin/**", "node_modules/**", "docs/**"] },
+  {
+    ignores: [
+      "statusline/**",
+      "hooks/vendor/**",
+      "hooks/hud/*/**",
+      "types/**",
+      ".claude-plugin/**",
+      "node_modules/**",
+      "docs/**",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -40,7 +50,7 @@ export default tseslint.config(
         "error",
         {
           selector: "Literal[value=/^#[0-9a-f]{3,8}$/i]",
-          message: "colours are theme keys from hooks/palette.ts",
+          message: "colours are theme keys from hooks/shared/palette.ts",
         },
       ],
     },

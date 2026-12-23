@@ -12,15 +12,13 @@ the state library's read takes a source the scan can read: ... written there or 
 
 So every file that touches a key declares its own `atom({ plugin: "vane", key: "usage" } as const, initial)`. Repeat the line. The key and the type come from `types/index.d.ts`.
 
-## `$` does not cross files
+## `$` crosses files only into a `function` declaration
 
-The validator follows `$` only into functions declared in the same file. This fails:
+An imported helper may take `$` when it is written `export async function f($: EngineInterface)`. An arrow function kept in a `const` is refused:
 
 ```
-$ is passed to "f", imported from "./a": $ is followed only into a function declared in this same file
+$ is passed to "f", a name bound to a function expression, outside the hook's own file
 ```
-
-How the repo lives with it: a helper in another file takes plain values, not `$`. The hook in the file that owns `$` reads state, calls the helper, and writes the result. A `track*` function takes `on`, and the hooks inside it use the `$` the engine hands them.
 
 ## One unmatched hook per event
 
@@ -28,11 +26,11 @@ A second `on("<event>", hook)` without a matcher for the same event is refused: 
 
 - `on("session.measure", { changed: ["cost"] }, hook)` for one kind of change.
 - `on("tool.call", { tool: "Bash" }, hook)` for one tool.
-- `on("turn.step", { agentId: PRESENT_AGENT_ID }, hook)` for subagent events only. The pattern is in `hooks/agents-track.ts`. A regular expression sees an absent value as the text `undefined`, so the pattern has to reject that text.
+- `on("tool.call", { tool: ANY }, hook)` with `const ANY = /./` for every call. A regular expression sees an absent value as the text `undefined`, so `ANY` matches that too.
 
 ## `types/index.d.ts` must be self-contained
 
-The file named by `types` in `plugin.json` may not use `import`, `export ... from`, `require` or `reference`. The validator says: `import reaches outside the file; the contract must be self-contained`. Write shapes inline, even when they repeat a type from `hooks/`. Keep both copies in step by hand. The `agents` state shape is the main example.
+The file named by `types` in `plugin.json` may not use `import`, `export ... from`, `require` or `reference`. The validator says: `import reaches outside the file; the contract must be self-contained`. Write shapes inline, even when they repeat a type from `hooks/`. Keep both copies in step by hand.
 
 ## Hot reload runs `session.start` again
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "claude-code/testing";
-import * as markdown from "../hooks/markdown";
-import type { Block, CodeBlock, Inline, TableBlock } from "../hooks/markdown";
-import { displayWidth, wrapRuns } from "../hooks/text-width";
+import * as markdown from "../hooks/rich-chat/markdown/markdown";
+import type { Block, CodeBlock, Inline, TableBlock } from "../hooks/rich-chat/markdown/markdown";
+import { displayWidth, wrapRuns } from "../hooks/shared/text-width";
 
 const { parse, plainOf, runsOf } = markdown;
 const cleanText = (text: string): string => markdown.cleanText(text);
@@ -350,8 +350,18 @@ describe("block kinds", () => {
 
     expect(alert.level).toBe("warning");
     expect(plainOf(alert.title)).toBe("Disk");
-    expect(alert.lines.map(plainOf)).toEqual(["almost full"]);
+    expect(alert.body.map(inlineTextOf)).toEqual(["almost full"]);
     expect(quote.lines.map(plainOf)).toEqual(["[!FOO] x"]);
+  });
+
+  test("A54 an alert keeps a list and a code block inside it as blocks", () => {
+    const alert = blockOf("> [!TIP]\n> - one\n> - two\n>\n> ~~~sh\n> ls\n> ~~~", "alert");
+
+    expect(alert.body.map((block) => block.kind)).toEqual(["list", "code"]);
+  });
+
+  test("A55 two trailing spaces or a backslash break the line inside a paragraph", () => {
+    expect(inlineTextOf(parse("one  \ntwo\\\nthree\nfour")[0]!)).toBe("one\ntwo\nthree four");
   });
 
   test("A43 a quote strips every leading marker and keeps an empty row", () => {

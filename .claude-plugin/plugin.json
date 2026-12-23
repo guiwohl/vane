@@ -1,7 +1,7 @@
 {
   "name": "vane",
-  "version": "0.4.0",
-  "description": "Claude Code mod (plugin) that adds a side pane with Overview, Agents, Context, Setup and Spend tabs, a status line above the prompt, a restyled chat, Mermaid diagrams in the terminal, tables, and code and diff panels. Colours follow both /color and the /theme (dark, light and others).",
+  "version": "1.0.0",
+  "description": "Claude Code mod: a calm rich chat with tables, alerts, Mermaid diagrams and side-by-side diffs, three side panes (Wavedeck, Glitchdeck, Repo Radar), a native status line script and a brief check for subagents. Works with and without Code Mode.",
   "author": {
     "name": "Guilherme Wohl"
   },
@@ -32,14 +32,6 @@
     "anthropic"
   ],
   "types": "./types/index.d.ts",
-  "userConfig": {
-    "probe": {
-      "type": "boolean",
-      "title": "Render probe",
-      "description": "Log per-component render time to the debug log every 200 renders",
-      "default": false
-    }
-  },
   "repository": "https://github.com/guiwohl/vane",
   "homepage": "https://github.com/guiwohl/vane"
 }

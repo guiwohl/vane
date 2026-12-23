@@ -1,6 +1,6 @@
 import { describe, expect, test } from "claude-code/testing";
 
-import { memo } from "../hooks/memo";
+import { memo } from "../hooks/shared/memo";
 
 describe("memo", () => {
   test("M1 an entry used again outlives older entries that were not", () => {

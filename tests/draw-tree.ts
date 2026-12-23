@@ -1,4 +1,4 @@
-import { palette } from "../hooks/palette";
+import { palette } from "../hooks/shared/palette";
 
 export type Node = { type: string; props?: Record<string, unknown>; children?: unknown };
 
@@ -36,11 +36,14 @@ export function panelRows(tree: Node): string[] {
 
 export function diagramPanels(tree: Node): Node[] {
   return collect(tree, "Box").filter(
-    (box) =>
-      box.props?.alignSelf === "flex-start" && box.props.paddingX === 2 && box.props.paddingY === 1,
+    (box) => box.props?.alignSelf === "flex-start" && box.props.paddingX === 2,
   );
 }
 
+export function drawnRowsOf(panel: Node): Node[] {
+  return childrenOf(childrenOf(panel)[1]!);
+}
+
 export function diagramRows(tree: Node): string[] {
-  return diagramPanels(tree).flatMap((panel) => childrenOf(panel).map(textOf));
+  return diagramPanels(tree).flatMap(drawnRowsOf).map(textOf);
 }
