@@ -16,12 +16,12 @@ git clone https://github.com/guiwohl/vane.git ~/.claude/mods/vane
 ```
 
 ```mermaid
-flowchart LR
+flowchart TD
   you([You]) <--> claude[Claude Code]
-  claude --> vane{{vane}}
-  vane --> chat["<b>Chat</b><br/>tables, diffs, diagrams"]
-  vane --> panes["<b>Side panes</b><br/>session, activity, repository"]
-  vane --> guard["<b>Guards</b><br/>clear subagent briefs, no repeated reads"]
+  claude --> vane([vane])
+  vane --> chat["<b>Chat</b><br/>easier to read"]
+  vane --> panes["<b>Side panes</b><br/>what is going on"]
+  vane --> guard["<b>Guards</b><br/>less waste"]
 ```
 
 <div align="center">
