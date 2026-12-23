@@ -1,0 +1,37 @@
+{
+  "name": "vane",
+  "version": "1.0.0",
+  "description": "Claude Code mod: a calm rich chat with tables, alerts, Mermaid diagrams and side-by-side diffs, three side panes (Wavedeck, Glitchdeck, Repo Radar), a native status line script and a brief check for subagents. Works with and without Code Mode.",
+  "author": {
+    "name": "Guilherme Wohl"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-code-mod",
+    "claude-code-plugin",
+    "claude-mod",
+    "function-hooks",
+    "side-pane",
+    "sidebar",
+    "statusline",
+    "status-line",
+    "subagents",
+    "subagent-tree",
+    "agent-monitor",
+    "mcp",
+    "context-window",
+    "token-usage",
+    "mermaid",
+    "tables",
+    "diff",
+    "tui",
+    "terminal-ui",
+    "theme",
+    "ui",
+    "anthropic"
+  ],
+  "types": "./types/index.d.ts",
+  "repository": "https://github.com/guiwohl/vane",
+  "homepage": "https://github.com/guiwohl/vane"
+}

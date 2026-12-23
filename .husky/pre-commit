@@ -1,1 +1,1 @@
-(cd classic && npx lint-staged && npm run typecheck) && (cd code-mode && npx lint-staged && npm run typecheck)
+npx lint-staged && npm run typecheck

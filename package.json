@@ -1,0 +1,55 @@
+{
+  "name": "vane",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p .",
+    "test": "claude plugin test .",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.12.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "prettier": "^3.9.9",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.1"
+  },
+  "description": "Claude Code mod: a calm rich chat with tables, alerts, Mermaid diagrams and side-by-side diffs, three side panes (Wavedeck, Glitchdeck, Repo Radar), a native status line script and a brief check for subagents. Works with and without Code Mode.",
+  "keywords": [
+    "claude-code",
+    "claude-code-mod",
+    "claude-code-plugin",
+    "claude-mod",
+    "function-hooks",
+    "side-pane",
+    "sidebar",
+    "statusline",
+    "status-line",
+    "subagents",
+    "subagent-tree",
+    "agent-monitor",
+    "mcp",
+    "context-window",
+    "token-usage",
+    "mermaid",
+    "tables",
+    "diff",
+    "tui",
+    "terminal-ui",
+    "theme",
+    "ui",
+    "anthropic"
+  ],
+  "license": "MIT",
+  "author": "Guilherme Wohl",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guiwohl/vane.git"
+  }
+}

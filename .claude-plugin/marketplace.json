@@ -1,19 +1,14 @@
 {
   "name": "vane",
-  "description": "vane: a side pane and status line mod for Claude Code",
+  "description": "vane: a rich chat and three side panes for Claude Code",
   "owner": {
     "name": "Guilherme Wohl"
   },
   "plugins": [
     {
       "name": "vane",
-      "source": "./classic",
-      "description": "Side pane with Overview, Agents, Context, Setup and Spend tabs, a status line, a restyled chat and terminal Mermaid diagrams."
-    },
-    {
-      "name": "vane-code-mode",
-      "source": "./code-mode",
-      "description": "The vane pane, status line and chat for sessions running Claude Code's experimental Code Mode: it tracks tool calls from the transcript and never hooks them."
+      "source": "./",
+      "description": "Claude Code mod: a calm rich chat with tables, alerts, Mermaid diagrams and side-by-side diffs, three side panes (Wavedeck, Glitchdeck, Repo Radar), a native status line script and a brief check for subagents. Works with and without Code Mode."
     }
   ]
 }
