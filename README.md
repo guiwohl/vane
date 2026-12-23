@@ -15,6 +15,13 @@ git clone https://github.com/guiwohl/vane.git ~/.claude/mods/vane
 ~/.claude/mods/vane/install.sh install
 ```
 
+On Windows, in PowerShell:
+
+```powershell
+git clone https://github.com/guiwohl/vane.git "$HOME\.claude\mods\vane"
+powershell -ExecutionPolicy Bypass -File "$HOME\.claude\mods\vane\install.ps1" install
+```
+
 ```mermaid
 flowchart TD
   you([You]) <--> claude[Claude Code]
