@@ -15,6 +15,15 @@ git clone https://github.com/guiwohl/vane.git ~/.claude/mods/vane
 ~/.claude/mods/vane/install.sh install
 ```
 
+```mermaid
+flowchart LR
+  you([You]) <--> claude[Claude Code]
+  claude --> vane{{vane}}
+  vane --> chat["<b>Chat</b><br/>tables, diffs, diagrams"]
+  vane --> panes["<b>Side panes</b><br/>session, activity, repository"]
+  vane --> guard["<b>Guards</b><br/>clear subagent briefs, no repeated reads"]
+```
+
 <div align="center">
 
 [Setup](docs/setup.md) &nbsp;·&nbsp; [MIT](LICENSE)
