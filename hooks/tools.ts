@@ -27,6 +27,7 @@ const TARGET_FIELDS = [
   "pattern",
   "url",
   "query",
+  "skill",
   "description",
   "message",
 ];
