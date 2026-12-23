@@ -1,6 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
+import { homeFolder } from '../../shared/paths'
 import type { Look } from './look'
 
 const CUSTOM = 'custom:'
@@ -9,8 +10,8 @@ const theme = atom({ plugin: 'vane', key: 'theme' } as const, 'dark')
 
 /** A theme of the person's own says in its file which built-in one it starts from. */
 async function baseOf($: EngineInterface, name: string): Promise<string> {
-  const [config, home] = await Promise.all([$.env.get('CLAUDE_CONFIG_DIR'), $.env.get('HOME')])
-  const text = await $.fs.read(`${config || `${home ?? ''}/.claude`}/themes/${name}.json`).catch(() => null)
+  const [config, home, profile] = await Promise.all([$.env.get('CLAUDE_CONFIG_DIR'), $.env.get('HOME'), $.env.get('USERPROFILE')])
+  const text = await $.fs.read(`${config || `${homeFolder(home, profile)}/.claude`}/themes/${name}.json`).catch(() => null)
   if (typeof text !== 'string') return ''
   try {
     return String((JSON.parse(text) as { base?: unknown }).base ?? '')

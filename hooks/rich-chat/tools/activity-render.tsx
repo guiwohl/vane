@@ -3,6 +3,7 @@ import type { EngineInterface, On, RenderElement, ResolveInput } from "claude-co
 
 import type { ChatFlow, ChatScript } from "../../../types";
 import { fillsFor, palette } from "../../shared/palette";
+import { homeFolder } from "../../shared/paths";
 import { ENGINE_DEFAULT_GREY, accentOf } from "../../shared/session-color";
 import { isAgentCall, withAgent } from "../agents/agent-row";
 import { NO_AGENTS } from "../agents/model";
@@ -114,8 +115,12 @@ async function withLiveAgent($: EngineInterface, call: CallActivity): Promise<Ca
 }
 
 async function placesOf($: EngineInterface): Promise<Places> {
-  const [cwd, home] = await Promise.all([$.session.cwd(), $.env.get("HOME")]);
-  return { cwd, home: home ?? "" };
+  const [cwd, home, userProfile] = await Promise.all([
+    $.session.cwd(),
+    $.env.get("HOME"),
+    $.env.get("USERPROFILE"),
+  ]);
+  return { cwd, home: homeFolder(home, userProfile) };
 }
 
 async function lookOf($: EngineInterface, rowId: string, firstId: string): Promise<ActivityLook> {

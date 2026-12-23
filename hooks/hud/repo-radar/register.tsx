@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On, RenderChildren } from 'claude-code'
 
+import { isWindowsPath, relativePath } from '../../shared/paths'
 import { COLORS, agentColor, addPath, buildTree, glowColor, hex, mix, treeData, zoneOf } from './layout'
 import type { Kind, Tree } from './layout'
 import type { MapProps } from './map'
@@ -42,10 +43,14 @@ const agents = new Map<string, Agent>()
 const zones = new Map<string, Zone>()
 const feed: { kind: Kind; path: string; agent: number; at: number }[] = []
 
-export function relative(path: string, base: string): string | undefined {
-  if (!path.startsWith('/')) return path.replace(/^\.\//, '').replace(/\/$/, '') || undefined
-  if (path === base) return undefined
-  return path.startsWith(base + '/') ? path.slice(base.length + 1).replace(/\/$/, '') : undefined
+// `git` names the root with forward slashes on Windows, and the tools name files with backslashes.
+export const slashed = (path: string, base = path) => (isWindowsPath(base) ? path.replaceAll('\\', '/') : path)
+
+export function relative(rawPath: string, base: string): string | undefined {
+  const path = slashed(rawPath, base)
+  if (!path.startsWith('/') && !isWindowsPath(path)) return path.replace(/^\.\//, '').replace(/\/$/, '') || undefined
+  const inside = relativePath(path, base)
+  return inside === path ? undefined : inside.replace(/\/$/, '') || undefined
 }
 
 export const gauge = (fraction: number, width = 10) => {
@@ -92,7 +97,7 @@ async function loadRepo($: EngineInterface) {
   const git = (args: string[], at = cwd) => $.process.run(['git', '-C', at, ...args], { timeoutMs: 10_000 }).catch(() => undefined)
   const top = await git(['rev-parse', '--show-toplevel'])
   isGit = top?.exitCode === 0
-  root = isGit ? top!.stdout.trim() : cwd
+  root = slashed(isGit ? top!.stdout.trim() : cwd)
   repoName = root.split('/').filter(Boolean).pop() ?? root
   const head = isGit ? await git(['rev-parse', '--abbrev-ref', 'HEAD'], root) : undefined
   branch = head?.exitCode === 0 ? head.stdout.trim() : ''

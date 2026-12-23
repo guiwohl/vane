@@ -1,6 +1,6 @@
 import { singleLine } from "../../shared/format";
 import { isPathTool, targetOf } from "../../shared/tools";
-import { relativePath } from "../../shared/paths";
+import { isInside, relativePath } from "../../shared/paths";
 import { SCRIPT_TOOL } from "./call-activity";
 import type { CallActivity, FlyingAgent } from "./call-activity";
 
@@ -58,7 +58,7 @@ export function agentLine({ name, step }: FlyingAgent): string {
 
 export function shortPath(path: string, { cwd, home }: Places): string {
   const inProject = relativePath(path, cwd);
-  if (inProject !== path || home === "" || !path.startsWith(`${home}/`)) return inProject;
+  if (inProject !== path || home === "" || path === home || !isInside(path, home)) return inProject;
   return `~${path.slice(home.length)}`;
 }
 

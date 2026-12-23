@@ -2,6 +2,7 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, On } from "claude-code";
 
 import type { ChatTurnEnd } from "../../../types";
+import { transcriptSearch } from "../../shared/transcript-search";
 import { TURN_END_ENTRY, hasEnd, sameEnds, turnEndLine, turnEndText, turnEndsIn } from "./turn-end";
 
 type TurnEndSearch = {
@@ -13,7 +14,7 @@ type TurnEndSearch = {
 const READS_PER_LINE = 4;
 const WAIT_BETWEEN_READS_MS = 500;
 const AFTER_DRAWING_MS = 0;
-const GREP_NO_MATCH = 1;
+const NO_MATCH = 1;
 
 const transcriptPathAtom = atom({ plugin: "vane", key: "transcriptPath" } as const, "");
 const chatTurnEndsAtom = atom(
@@ -58,8 +59,8 @@ async function findTurnEnds($: EngineInterface, search: TurnEndSearch): Promise<
 async function recordedEnds($: EngineInterface, kept: ChatTurnEnd[]): Promise<ChatTurnEnd[]> {
   const path = await read($, transcriptPathAtom);
   try {
-    const { stdout, exitCode } = await $.process.run(["grep", "-a", TURN_END_ENTRY, path]);
-    return exitCode > GREP_NO_MATCH ? kept : turnEndsIn(stdout);
+    const { stdout, exitCode } = await $.process.run(transcriptSearch(TURN_END_ENTRY, path));
+    return exitCode > NO_MATCH ? kept : turnEndsIn(stdout);
   } catch {
     return kept;
   }

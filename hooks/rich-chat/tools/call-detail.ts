@@ -1,4 +1,5 @@
 import { displayWidth } from "../../shared/text-width";
+import { kindOf } from "../../shared/tools";
 import { fieldsOf } from "./call-activity";
 import type { CallActivity } from "./call-activity";
 import { changesOf } from "./file-changes";
@@ -55,13 +56,14 @@ function inputBlocks({ id, tool, input }: CallActivity, targetCells: number): De
 function outputBlocks(call: CallActivity): DetailBlock[] {
   if (call.script !== null) return scriptBlocks(call);
   const changes = call.state === "failed" ? [] : changesOf(call);
+  const isCommand = kindOf(call.tool) === "Bash";
   const diffs = changes.map((change, index): DetailBlock => ({
     kind: "diff",
     key: `diff:${call.id}:${index}`,
     change,
-    isNamed: call.tool === "Bash",
+    isNamed: isCommand,
   }));
-  if (diffs.length > 0 && call.tool !== "Bash") return diffs;
+  if (diffs.length > 0 && !isCommand) return diffs;
   return [...plainOutput(call), ...diffs];
 }
 
