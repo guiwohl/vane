@@ -8,7 +8,6 @@ import {
   NO_PROGRESS,
   isTight,
   progressIn,
-  withAnswer,
   withCall,
   withText,
   withWork,
@@ -38,7 +37,7 @@ describe("turn flow", () => {
     const blank = withText(progressIn(NO_PROGRESS, "t1"), "0.0", "\n ");
 
     expect(isTight(blank)).toBe(false);
-    expect(withWork(NO_FLOW, blank, "call-1")).toEqual({ notes: [], tightRows: [] });
+    expect(withWork(NO_FLOW, blank, "call-1")).toEqual({ tightRows: [] });
   });
 
   test("a new turn forgets the work of the one before", () => {
@@ -48,29 +47,21 @@ describe("turn flow", () => {
     expect(isTight(progressIn(worked, "t2"))).toBe(false);
   });
 
-  test("only the newest 400 notes and rows are kept", () => {
+  test("only the newest 400 rows are kept", () => {
     const flow = Array.from({ length: KEPT + 1 }, (_, i) => i).reduce<ChatFlow>(
       (current, i) =>
         withWork(current, withText(progressIn(NO_PROGRESS, "t1"), "0.0", `note ${i}`), `call-${i}`),
       NO_FLOW,
     );
 
-    expect(flow.notes).toHaveLength(KEPT);
     expect(flow.tightRows).toHaveLength(KEPT);
-    expect(flow.notes[0]).toBe("note 1");
+    expect(flow.tightRows[0]).toBe("call-1");
     expect(flow.tightRows.at(-1)).toBe(`call-${KEPT}`);
-  });
-
-  test("an answer that repeats an earlier note is a note no more", () => {
-    const flow = { notes: [NOTE, "other"], tightRows: ["call-1"] };
-    const answered = withText(progressIn(NO_PROGRESS, "t1"), "1.0", NOTE);
-
-    expect(withAnswer(flow, answered)).toEqual({ notes: ["other"], tightRows: ["call-1"] });
   });
 });
 
 describe("turn flow from the stream", () => {
-  test("a note is muted, the calls after it are tight and the answer stays bright", async ($, on) => {
+  test("text before a call is as bright as the answer and the calls after it are tight", async ($, on) => {
     const flows = answerWith(on, [
       [
         ...said(0, "I will look ", "at the total."),
@@ -85,8 +76,8 @@ describe("turn flow from the stream", () => {
     const passed = [await step($, 0), await step($, 1), await step($, 2)];
 
     expect(passed[0]).toHaveLength(5);
-    expect(flows.at(-1)).toEqual({ notes: [NOTE], tightRows: ["a", "b", "c"] });
-    expect(findText(await reply($, NOTE), NOTE)?.props?.color).toBe(palette.muted);
+    expect(flows.at(-1)).toEqual({ tightRows: ["a", "b", "c"] });
+    expect(findText(await reply($, NOTE), NOTE)?.props?.color).toBe(palette.text);
     expect(findText(await reply($, ANSWER), ANSWER)?.props?.color).toBe(palette.text);
   });
 
@@ -95,7 +86,7 @@ describe("turn flow from the stream", () => {
 
     await step($, 0);
 
-    expect(flows.at(-1)).toEqual({ notes: [], tightRows: ["b"] });
+    expect(flows.at(-1)).toEqual({ tightRows: ["b"] });
   });
 
   test("a subagent leaves the flow alone", async ($, on) => {
@@ -106,14 +97,14 @@ describe("turn flow from the stream", () => {
     expect(flows.at(-1)).toBeUndefined();
   });
 
-  test("a drawn note updates when its call arrives", async ($, on) => {
+  test("a drawn text keeps its colour when a call follows it", async ($, on) => {
     answerWith(on, [[...said(0, NOTE), called(1, "a"), stop("tool_use")]]);
     const ui = await mountReply($, NOTE);
     expect(findText(await ui.drawn(), NOTE)?.props?.color).toBe(palette.text);
 
     await step($, 0);
 
-    expect(findText(await ui.drawn(), NOTE)?.props?.color).toBe(palette.muted);
+    expect(findText(await ui.drawn(), NOTE)?.props?.color).toBe(palette.text);
   });
 });
 

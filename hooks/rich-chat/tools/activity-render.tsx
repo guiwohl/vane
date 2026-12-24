@@ -25,7 +25,7 @@ const NATIVE_TOOLS = new Set(["AskUserQuestion", "ExitPlanMode"]);
 const LEFT_BAR_CELLS = 1;
 const SPACED_ROWS = 1;
 const TIGHT_ROWS = 0;
-const NO_FLOW: ChatFlow = { notes: [], tightRows: [] };
+const NO_FLOW: ChatFlow = { tightRows: [] };
 
 const themeAtom = atom({ plugin: "vane", key: "theme" } as const, "dark");
 const sessionColorAtom = atom({ plugin: "vane", key: "sessionColor" } as const, "default");

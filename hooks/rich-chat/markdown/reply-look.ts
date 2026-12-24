@@ -29,17 +29,9 @@ const LOOK_CACHE_LIMIT = 16;
 
 const looks = memo<ReplyLook>(LOOK_CACHE_LIMIT);
 
-export type Voice = "answer" | "note";
-
 export function replyLook(accent: Accent, fills: Fills = themeFills): ReplyLook {
   const chosen = accent ?? ENGINE_DEFAULT_GREY;
   return looks(`${chosen}|${fills.source}`, () => buildLook(chosen, fills));
-}
-
-export function voicedLook(look: ReplyLook, voice: Voice): ReplyLook {
-  if (voice === "answer") return look;
-  const { muted } = look;
-  return { ...look, accent: muted, strong: muted, prose: muted, code: muted, link: muted };
 }
 
 function buildLook(chosen: string, fills: Fills): ReplyLook {

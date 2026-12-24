@@ -6,7 +6,7 @@ export type TurnProgress = { turnId: string; said: SaidText[]; hasCalled: boolea
 
 const KEPT_ENTRIES = 400;
 
-export const NO_FLOW: ChatFlow = { notes: [], tightRows: [] };
+export const NO_FLOW: ChatFlow = { tightRows: [] };
 export const NO_PROGRESS: TurnProgress = { turnId: "", said: [], hasCalled: false };
 
 export function progressIn(progress: TurnProgress, turnId: string): TurnProgress {
@@ -33,15 +33,8 @@ export function isTight(progress: TurnProgress): boolean {
 
 export function withWork(flow: ChatFlow, progress: TurnProgress, callId: string): ChatFlow {
   return {
-    notes: newest(flow.notes, textsOf(progress)),
     tightRows: newest(flow.tightRows, isTight(progress) ? [callId] : []),
   };
-}
-
-export function withAnswer(flow: ChatFlow, progress: TurnProgress): ChatFlow {
-  const answers = new Set(textsOf(progress));
-  if (!flow.notes.some((note) => answers.has(note))) return flow;
-  return { ...flow, notes: flow.notes.filter((note) => !answers.has(note)) };
 }
 
 function textsOf({ said }: TurnProgress): string[] {

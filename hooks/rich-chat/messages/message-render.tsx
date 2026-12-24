@@ -8,7 +8,6 @@ import { columnsOf, contentWidth, proseWidth } from "../layout";
 import { replyView } from "../markdown/reply";
 import { withPendingUnseen } from "../tools/script-ledger";
 import { renderTurnEnds } from "./turn-end-render";
-import { NO_FLOW } from "./turn-flow";
 import { userMessage } from "./user-message";
 
 const TYPED_BY_PERSON = new Set(["composer", "bridge", "sdk"]);
@@ -20,7 +19,6 @@ const themeAtom = atom({ plugin: "vane", key: "theme" } as const, "dark");
 const sessionColorAtom = atom({ plugin: "vane", key: "sessionColor" } as const, "default");
 const chatOpenAtom = atom({ plugin: "vane", key: "chatOpen" } as const, [] as string[]);
 const chatScriptsAtom = atom({ plugin: "vane", key: "chatScripts" } as const, [] as ChatScript[]);
-const chatFlowAtom = atom({ plugin: "vane", key: "chatFlow" } as const, NO_FLOW);
 
 export function renderMessages(on: On): void {
   renderTurnEnds(on);
@@ -45,14 +43,11 @@ export function renderMessages(on: On): void {
   });
 
   on("ui.render", { component: "AssistantMessage" }, async ($, e, next) => {
-    const { text, isSummary } = e.props;
+    const { text } = e.props;
     if (text.length > MAX_REPLY_CHARS) return next(e);
-    const { notes } = await read($, chatFlowAtom);
     const copy = (source: string, press: UiPressArgument) => void copyWithToast($, source, press);
-    const isNote = isSummary === true || notes.includes(text.trim());
     const request = {
       text,
-      voice: isNote ? ("note" as const) : ("answer" as const),
       width: contentWidth(columnsOf(e)),
       isFirstOfReply: e.props.isFirstOfReply,
       surface: e.surface,

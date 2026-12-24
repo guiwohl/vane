@@ -14,13 +14,12 @@ import { listView } from "./list";
 import type { AlertBlock, Block } from "./markdown";
 import { parse, runsOf } from "./markdown";
 import { quoteView } from "./quote";
-import { replyLook, voicedLook } from "./reply-look";
-import type { ReplyLook, Voice } from "./reply-look";
+import { replyLook } from "./reply-look";
+import type { ReplyLook } from "./reply-look";
 import { tableView } from "./table-draw";
 
 type ReplyRequest = {
   text: string;
-  voice: Voice;
   width: number;
   isFirstOfReply: boolean;
   surface: string;
@@ -53,16 +52,16 @@ export function replyView(
   return replyCache(key, () => buildReply(ui, request, copy));
 }
 
-function settingsKey({ voice, width, surface, accent, fills }: ReplyRequest): string {
-  return `${voice}|${width}|${surface}|${accent}|${fills.source}`;
+function settingsKey({ width, surface, accent, fills }: ReplyRequest): string {
+  return `${width}|${surface}|${accent}|${fills.source}`;
 }
 
 function buildReply(ui: ElementTable, request: ReplyRequest, copy: Copy): RenderElement | null {
   const blocks = parse(request.text);
   if (blocks.length === 0) return null;
   const { Box } = ui;
-  const { voice, width, accent, fills } = request;
-  const look = voicedLook(replyLook(accent, fills), voice);
+  const { width, accent, fills } = request;
+  const look = replyLook(accent, fills);
   const settings = settingsKey(request);
   return (
     <Box flexDirection="column" rowGap={1} marginTop={1} marginLeft={TEXT_COLUMN} width={width}>
