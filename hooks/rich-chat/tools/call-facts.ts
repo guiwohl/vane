@@ -1,4 +1,5 @@
 import { plural } from "../../shared/pane-kit";
+import { kindOf } from "../../shared/tools";
 import { POLL_TOOL, fieldsOf } from "./call-activity";
 import type { CallActivity } from "./call-activity";
 import { changesOf, lineCount, lineCountText } from "./file-changes";
@@ -44,7 +45,7 @@ function factByTool({ tool, output }: CallActivity): string {
     return counted("match", fields.numMatches) || counted("file", fields.numFiles);
   if (tool === "Agent") return counted("call", fields.totalToolUseCount);
   if (tool === "WebFetch") return typeof fields.code === "number" ? `HTTP ${fields.code}` : "";
-  if (tool !== "Bash") return "";
+  if (kindOf(tool) !== "Bash") return "";
   if (typeof fields.backgroundTaskId === "string") return "in background";
   const text = outputText(output);
   return text === "" ? "no output" : counted("line", text.split("\n").length);

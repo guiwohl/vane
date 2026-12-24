@@ -1,6 +1,8 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, On } from "claude-code";
 
+import { transcriptSearch } from "./transcript-search";
+
 const COLOR_ENTRY = '"type":"agent-color"';
 
 const sessionColorAtom = atom({ plugin: "vane", key: "sessionColor" } as const, "default");
@@ -49,7 +51,7 @@ async function lastAgentColor(
   transcriptPath: string,
 ): Promise<string | undefined> {
   try {
-    const { stdout } = await $.process.run(["grep", "-a", COLOR_ENTRY, transcriptPath]);
+    const { stdout } = await $.process.run(transcriptSearch(COLOR_ENTRY, transcriptPath));
     return stdout
       .trimEnd()
       .split("\n")

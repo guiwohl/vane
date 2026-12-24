@@ -4,7 +4,8 @@ import { isPathTool } from "../../shared/tools";
 
 const MCP_PREFIX = "mcp__";
 const MCP_SEPARATOR = "__";
-const PATH_CUT = "…/";
+const PATH_CUT = "…";
+const PATH_SEPARATOR = /[\\/]/;
 const SPAWN_TOOLS = new Set(["Agent", "Task"]);
 
 export function stepOf({ calls }: ChatAgent, cells: number): string {
@@ -33,12 +34,14 @@ function toolLabel(tool: string): string {
 
 function clipPath(path: string, cells: number): string {
   if (displayWidth(path) <= cells) return path;
-  const segments = path.split("/").filter((segment) => segment !== "");
+  const segments = path.split(PATH_SEPARATOR).filter((segment) => segment !== "");
+  const separator = path.includes("\\") ? "\\" : "/";
+  const cut = `${PATH_CUT}${separator}`;
   let kept = segments.at(-1) ?? "";
   for (const segment of segments.slice(0, -1).reverse()) {
-    const longer = `${segment}/${kept}`;
-    if (displayWidth(longer) + PATH_CUT.length > cells) break;
+    const longer = `${segment}${separator}${kept}`;
+    if (displayWidth(longer) + cut.length > cells) break;
     kept = longer;
   }
-  return `${PATH_CUT}${kept}`;
+  return `${cut}${kept}`;
 }
