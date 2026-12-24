@@ -18,6 +18,7 @@ A plugin's own commands cannot be called `hud:wd`: `$.command.register` refuses 
 - Every hook that had no matcher has one that always matches, because the engine takes one hook without a matcher per event and plugin.
 - Wavedeck: Nerd Font icons, English, and light or dark from the Claude Code theme (`palette.ts`). Notifications, sounds, the status line, the advisor, Unity, Gemini, Codex logs, the options and its own command are gone.
 - Wavedeck: a history chart leaves a cell without a reading blank instead of drawing a baseline.
+- Wavedeck: the Log title shows only the count (`25 in 30 min`), without the small chart that spilled onto the lines below.
 - Repo Radar: paths written the Windows way, with a drive letter and backslashes, land on the same tiles.
 - Repo Radar: the map folds folders too narrow for a name into the `+N more` tile, and a failed call counts only when its path is in the repository.
 - Glitchdeck and Repo Radar: their options, opening at start and their own commands are gone.
