@@ -27,7 +27,7 @@ export type ChatScript = {
 
 export type ChatOutcome = { log: string; result: string; error: string };
 
-export type ChatFlow = { notes: string[]; tightRows: string[] };
+export type ChatFlow = { tightRows: string[] };
 
 export type ChatTurnEnd = { endedAt: number; durationMs: number };
 

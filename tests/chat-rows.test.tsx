@@ -47,7 +47,7 @@ const ONE_AGENT = callStarted(spawned(NO_AGENTS, { id: "a1", name: "cart-review"
 
 describe("chat rows", () => {
   test("a row right after another row or a note has no blank line above", async ($, on) => {
-    worldOf(on, { flow: { notes: [], tightRows: ["read-1"] } });
+    worldOf(on, { flow: { tightRows: ["read-1"] } });
 
     expect(await gapAbove($, [READ])).toBe(0);
     expect(await gapAbove($, [{ ...READ, tool_use_id: "read-2" }])).toBe(1);

@@ -111,23 +111,6 @@ describe("readable width", () => {
   });
 });
 
-describe("notes", () => {
-  test("a summary of the work between calls is muted like a note", async ($) => {
-    const text = "Read **two** `files` and [a link](https://example.com)";
-    const ui = await $.ui.mount({
-      plugin: "vane",
-      surface: "terminal",
-      component: "AssistantMessage",
-      props: { text, isFirstOfReply: true, isSummary: true },
-      viewport: { columns: 120, rows: 40 },
-    });
-
-    const colours = collect((await ui.drawn()) as Node, "Text").map((node) => node.props?.color);
-
-    expect(new Set(colours)).toEqual(new Set([palette.muted]));
-  });
-});
-
 function isMuted(text: string): (node: Node) => boolean {
   return (node) => node.props?.color === palette.muted && textOf(node) === text;
 }

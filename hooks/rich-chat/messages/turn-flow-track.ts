@@ -1,15 +1,7 @@
 import { atom, update } from "claude-code";
 import type { On } from "claude-code";
 
-import {
-  NO_FLOW,
-  NO_PROGRESS,
-  progressIn,
-  withAnswer,
-  withCall,
-  withText,
-  withWork,
-} from "./turn-flow";
+import { NO_FLOW, NO_PROGRESS, progressIn, withCall, withText, withWork } from "./turn-flow";
 
 const chatFlowAtom = atom({ plugin: "vane", key: "chatFlow" } as const, NO_FLOW);
 
@@ -31,9 +23,6 @@ export function trackTurnFlow(on: On): void {
       }
       yield chunk;
     }
-    const answered = progress;
-    if (answered.said.length > 0)
-      writes.push(update($, chatFlowAtom, (flow) => withAnswer(flow, answered)));
     await Promise.all(writes);
     return response.result;
   });
