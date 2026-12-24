@@ -1,12 +1,12 @@
 import type { Snap, LogTrend, Trend } from './types'
 import type { Line } from './deck'
 import type { ChartFace } from './face'
-import { TEXT, LABEL, QUIET, TRACK, CLAUDE, COMPUTER, ICON, COLORS } from './look'
+import { TEXT, LABEL, QUIET, TRACK, COMPUTER, ICON, COLORS } from './look'
 import { barsOf, skyline } from './bars'
 import type { BarCell } from './bars'
 import type { Grid } from './grid'
 import { fact, LEAD_WIDTH, lengthOf, mix, padTo, RED_FROM, rowsOrNull, seg, shade } from './row'
-import type { Columns, Ink, Item, Live, Row, Seg } from './row'
+import type { Columns, Ink, Item, Row, Seg } from './row'
 import { tr } from './text'
 
 const READINGS_KEPT = 240
@@ -260,18 +260,10 @@ export const logTrend = (old: LogTrend | undefined, log: Line[], now: number): L
   return { since: was.since, last, ticks: [...ticks.values()].filter(tick => tick.i > end - TICKS_KEPT) }
 }
 
-export const activity = (trend: LogTrend, now: number, width = 15): Row => {
+/** How many lines the log got lately: `25 in 30 min`. */
+export const activity = (trend: LogTrend, now: number): Row => {
   const minutes = [5, 10, 15].find(candidate => now - trend.since <= candidate * 60_000) ?? 30
-  const per = (minutes * 60_000) / TICK_MS / width
-  const newest = Math.floor(now / TICK_MS / per)
-  const cells = Array.from({ length: width }, (_, cell) =>
-    trend.ticks.filter(tick => Math.floor(tick.i / per) === newest - width + 1 + cell),
-  )
-  const counts = cells.map(ticks => ticks.reduce((sum, tick) => sum + tick.n, 0))
-  const top = Math.max(4, ...counts)
-  const parts = cells.map(
-    (ticks, index) => skyline([counts[index] ?? 0], top, () => (ticks.some(tick => tick.bad > 0) ? COLORS.bad : mix(TRACK, CLAUDE, 0.8)))[0] as Live,
-  )
-  const bars = barsOf('activity', parts.flatMap(part => part.props.cells as BarCell[]), parts.flatMap(part => part.still))
-  return [bars, seg(` ${counts.reduce((sum, amount) => sum + amount, 0)}`, LABEL), seg(` ${tr().charts.inMinutes(minutes)}`, QUIET)]
+  const oldest = Math.floor(now / TICK_MS) - (minutes * 60_000) / TICK_MS
+  const count = trend.ticks.reduce((sum, tick) => sum + (tick.i > oldest ? tick.n : 0), 0)
+  return [seg(`${count}`, LABEL), seg(` ${tr().charts.inMinutes(minutes)}`, QUIET)]
 }
